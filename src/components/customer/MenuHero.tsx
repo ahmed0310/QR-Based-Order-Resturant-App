@@ -38,23 +38,16 @@ export function MenuHero({ restaurant, table }: MenuHeroProps) {
       animate={{ opacity: 1 }}
       transition={{ type: 'spring', stiffness: 80, damping: 20, delay: 0.05 }}
     >
-      {/* Rich Gradient Background */}
-      <div className="absolute inset-0 gradient-bg" />
-      <div className="absolute inset-0 bg-gradient-to-b from-gradient-start/70 via-gradient-mid/60 to-gradient-end/70" />
-      
-      {/* Cover Image Overlay */}
-      <div className="absolute inset-0 opacity-30">
+      {/* Dark Background with Cover Image */}
+      <div className="absolute inset-0 bg-dark-surface" />
+      <div className="absolute inset-0">
         <img
           src={restaurant.coverUrl}
           alt=""
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover opacity-60"
         />
+        <div className="absolute inset-0 bg-gradient-to-b from-dark-surface/80 via-dark-surface/70 to-dark-surface" />
       </div>
-
-      {/* Floating Decorative Blobs */}
-      <div className="absolute top-10 left-10 w-64 h-64 bg-jewel-amethyst/20 rounded-full blur-3xl float-animation-slow" />
-      <div className="absolute bottom-20 right-5 w-80 h-80 bg-jewel-rose/15 rounded-full blur-3xl float-animation" />
-      <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-accent-primary/10 rounded-full blur-3xl" />
 
       {/* Content */}
       <motion.div
@@ -65,12 +58,12 @@ export function MenuHero({ restaurant, table }: MenuHeroProps) {
       >
         {/* Logo */}
         <motion.div
-          className="mb-8 md:mb-10 blur-glow"
+          className="mb-8 md:mb-10"
           variants={itemVariants}
           whileHover={{ scale: 1.1 }}
           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
         >
-          <div className="h-24 w-24 md:h-28 md:w-28 overflow-hidden rounded-full border-3 border-accent-primary/60 glow-effect backdrop-blur-xl p-1 bg-gradient-to-br from-white/10 to-white/5">
+          <div className="h-24 w-24 md:h-28 md:w-28 overflow-hidden rounded-full border-3 border-warm-amber/50 shadow-warm backdrop-blur-xl p-1 bg-dark-card">
             <img
               src={restaurant.logoUrl}
               alt={restaurant.name}
@@ -81,7 +74,7 @@ export function MenuHero({ restaurant, table }: MenuHeroProps) {
 
         {/* Restaurant Name */}
         <motion.h1
-          className="font-display text-4xl md:text-5xl font-bold leading-tight text-surface-light mb-3 tracking-tight"
+          className="font-display text-4xl md:text-5xl font-bold leading-tight text-white mb-2 tracking-tight"
           variants={itemVariants}
         >
           {restaurant.name}
@@ -89,13 +82,13 @@ export function MenuHero({ restaurant, table }: MenuHeroProps) {
 
         {/* Decorative Line */}
         <motion.div
-          className="w-24 h-1 bg-gradient-to-r from-accent-primary via-jewel-amethyst to-accent-primary mb-6 rounded-full"
+          className="w-24 h-1 bg-gradient-to-r from-warm-amber via-warm-orange to-warm-amber mb-6 rounded-full"
           variants={itemVariants}
         />
 
         {/* Tagline */}
         <motion.p
-          className="text-sm md:text-base text-surface-light/90 font-accent italic mb-8"
+          className="text-sm md:text-base text-text-muted font-accent italic mb-8"
           variants={itemVariants}
         >
           Experience Fine Dining at Your Table
@@ -103,12 +96,12 @@ export function MenuHero({ restaurant, table }: MenuHeroProps) {
 
         {/* Table Badge */}
         <motion.div
-          className="inline-flex items-center gap-3 px-6 py-3 rounded-full bg-gradient-to-r from-accent-primary/20 via-jewel-amethyst/15 to-jewel-rose/10 border border-accent-primary/40 backdrop-blur-xl glow-effect"
+          className="inline-flex items-center gap-3 px-6 py-3 rounded-2xl bg-warm-amber/15 border border-warm-amber/40 backdrop-blur-xl shadow-warm"
           variants={itemVariants}
           whileHover={{ scale: 1.08 }}
         >
-          <motion.span className="w-2 h-2 rounded-full bg-accent-primary animate-pulse" />
-          <span className="text-xs md:text-sm font-medium text-accent-primary uppercase tracking-widest">
+          <motion.span className="w-2 h-2 rounded-full bg-warm-amber animate-pulse" />
+          <span className="text-xs md:text-sm font-medium text-warm-amber uppercase tracking-widest">
             {table.label}
           </span>
         </motion.div>

@@ -116,7 +116,7 @@ export function MenuPage() {
 
   return (
     <motion.div
-      className="min-h-screen bg-gradient-to-br from-surface via-surface-light to-surface-secondary"
+      className="min-h-screen bg-dark-bg"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -144,14 +144,14 @@ export function MenuPage() {
               transition={{ delay: 0.1 }}
             >
               <div className="flex-1">
-                <h2 className="font-display text-2xl md:text-3xl font-bold text-text-primary">
-                  Chef&apos;s Signature Dishes
+                <h2 className="font-display text-2xl md:text-3xl font-bold text-white">
+                  Chef&apos;s Trending Dishes
                 </h2>
                 <p className="mt-1 text-sm text-text-muted">
-                  Specially curated selections, expertly prepared
+                  Popular selections, expertly prepared
                 </p>
               </div>
-              <div className="h-1 w-16 bg-gradient-to-r from-accent-gold to-accent-gold/20 rounded-full" />
+              <div className="h-1 w-16 bg-gradient-to-r from-warm-amber to-warm-orange rounded-full" />
             </motion.div>
 
             {/* Featured Items Carousel */}
@@ -166,28 +166,28 @@ export function MenuPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedItem(item)}
-                  className="group min-w-[200px] md:min-w-[240px] overflow-hidden rounded-radius-card bg-cream border border-cream-secondary premium-shadow transition-all duration-300"
+                  className="group min-w-[200px] md:min-w-[240px] overflow-hidden rounded-3xl bg-dark-card border border-dark-secondary shadow-card transition-all duration-300"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.15 + index * 0.05 }}
-                  whileHover={{ y: -8, boxShadow: 'var(--shadow-premium)' }}
+                  whileHover={{ y: -8, shadow: 'var(--shadow-premium)' }}
                 >
-                  <div className="relative aspect-video overflow-hidden bg-dark-tertiary">
+                  <div className="relative aspect-video overflow-hidden bg-dark-secondary">
                     <img
                       src={item.imageUrl}
                       alt={item.name}
                       className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent opacity-40" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-dark-surface via-transparent to-transparent opacity-50" />
                   </div>
                   <div className="p-4">
-                    <p className="font-display font-semibold text-text-primary group-hover:text-accent-gold transition-colors">
+                    <p className="font-display font-semibold text-white group-hover:text-warm-amber transition-colors">
                       {item.name}
                     </p>
                     <p className="text-xs text-text-muted mt-1 line-clamp-1">
                       {item.description}
                     </p>
-                    <p className="font-accent font-bold text-accent-gold mt-3">
+                    <p className="font-accent font-bold text-warm-amber mt-3">
                       {restaurant.currency} {item.price}
                     </p>
                   </div>
@@ -202,7 +202,7 @@ export function MenuPage() {
           className="px-4 md:px-8"
           variants={itemVariants}
         >
-          <div className="h-px bg-gradient-to-r from-transparent via-cream-secondary to-transparent" />
+          <div className="h-px bg-gradient-to-r from-transparent via-dark-secondary to-transparent" />
         </motion.div>
 
         {/* Menu Section */}
@@ -218,7 +218,7 @@ export function MenuPage() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
           >
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-text-primary mb-6">
+            <h2 className="font-display text-2xl md:text-3xl font-bold text-white mb-6">
               Our Menu
             </h2>
             {/* Category Tabs */}

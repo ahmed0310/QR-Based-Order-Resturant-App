@@ -15,18 +15,23 @@ export function BottomNav() {
   ]
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-cream-secondary bg-cream/95 backdrop-blur-md">
-      <div className="mx-auto flex w-full items-center justify-around px-2 md:px-8 pb-[env(safe-area-inset-bottom)] pt-3 md:pt-4 max-w-7xl">
-        {tabs.map(({ to, icon: Icon, end, badge }) => (
+    <motion.nav 
+      className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-3xl bg-dark-surface/90 backdrop-blur-xl border border-dark-secondary shadow-premium"
+      initial={{ y: 100, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ type: 'spring', stiffness: 200, damping: 25, delay: 0.3 }}
+    >
+      <div className="flex items-center justify-around px-6 py-3 gap-1">
+        {tabs.map(({ to, icon: Icon, end, label, badge }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             className={({ isActive }) =>
               [
-                'relative flex flex-1 flex-col items-center gap-1 py-2 md:py-3 px-2 rounded-lg transition-all duration-300',
+                'relative flex flex-col items-center gap-1 px-4 py-2 rounded-2xl transition-all duration-300',
                 isActive 
-                  ? 'text-accent-gold bg-accent-gold/5' 
+                  ? 'text-warm-amber bg-warm-amber/15' 
                   : 'text-text-muted hover:text-text-primary',
               ].join(' ')
             }
@@ -35,34 +40,27 @@ export function BottomNav() {
               <>
                 <motion.div 
                   className="relative"
-                  animate={{ scale: isActive ? 1.1 : 1 }}
+                  animate={{ scale: isActive ? 1.15 : 1 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 25 }}
                 >
-                  <Icon className="h-6 w-6 md:h-7 md:w-7" strokeWidth={isActive ? 2.5 : 2} />
+                  <Icon className="h-6 w-6" strokeWidth={isActive ? 2.5 : 2} />
                   {badge !== undefined && badge > 0 && (
                     <motion.span
                       key={badge}
                       initial={{ scale: 0.5, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-gold text-dark px-1 text-[10px] font-bold"
+                      className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-warm-orange text-white text-[10px] font-bold"
                     >
                       {badge}
                     </motion.span>
                   )}
                 </motion.div>
-                <span className="text-xs md:text-sm font-medium">{Icon.name}</span>
-                {isActive && (
-                  <motion.div
-                    layoutId="nav-indicator"
-                    className="absolute bottom-0 left-1/4 right-1/4 h-0.5 bg-gradient-to-r from-transparent via-accent-gold to-transparent rounded-full"
-                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                  />
-                )}
+                <span className="text-xs font-medium">{label}</span>
               </>
             )}
           </NavLink>
         ))}
       </div>
-    </nav>
+    </motion.nav>
   )
 }

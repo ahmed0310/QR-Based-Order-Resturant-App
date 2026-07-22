@@ -30,8 +30,8 @@ export function CategoryTabs({
               'relative shrink-0 rounded-2xl px-5 md:px-6 py-2.5 md:py-3 text-sm md:text-base font-medium',
               'transition-all duration-300 whitespace-nowrap',
               isActive
-                ? 'text-surface-light'
-                : 'text-text-muted hover:text-text-primary',
+                ? 'text-dark'
+                : 'text-text-muted hover:text-white',
             ].join(' ')}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -41,14 +41,14 @@ export function CategoryTabs({
           >
             {isActive && (
               <motion.div
-                className="absolute inset-0 rounded-2xl bg-gradient-to-r from-jewel-amethyst via-jewel-rose to-accent-primary -z-10 shadow-lg"
+                className="absolute inset-0 rounded-2xl bg-gradient-to-r from-warm-amber to-warm-orange -z-10 shadow-warm"
                 layoutId="activeTab"
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
               />
             )}
             {!isActive && (
               <motion.div
-                className="absolute inset-0 rounded-2xl border border-border-subtle/50 bg-white/30 backdrop-blur-sm -z-10"
+                className="absolute inset-0 rounded-2xl border border-dark-secondary bg-dark-card/50 backdrop-blur-sm -z-10"
                 transition={{ duration: 0.3 }}
               />
             )}
