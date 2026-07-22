@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { CategoryTabs } from '../../components/customer/CategoryTabs'
 import { ItemCard } from '../../components/customer/ItemCard'
@@ -14,6 +15,29 @@ import {
 } from '../../data/mockData'
 import { useCartStore } from '../../store/cartStore'
 import type { AddOn, FoodItem } from '../../types'
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.08,
+    },
+  },
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: 'spring',
+      stiffness: 100,
+      damping: 15,
+    },
+  },
+}
 
 export function MenuPage() {
   const { restaurantSlug, tableId } = useParams()
@@ -91,21 +115,51 @@ export function MenuPage() {
   ]
 
   return (
-    <div className="space-y-5 pb-4 pt-2">
-      <MenuHero restaurant={restaurant} table={table} />
+    <motion.div
+      className="space-y-5 pb-4 pt-2"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+    >
+      <motion.div variants={itemVariants}>
+        <MenuHero restaurant={restaurant} table={table} />
+      </motion.div>
 
       {featured.length > 0 && activeCategory === 'all' && (
-        <section className="px-4">
-          <h2 className="mb-3 font-display text-lg font-bold text-text-primary">
+        <motion.section
+          className="px-4"
+          variants={itemVariants}
+          key="featured"
+          layout
+        >
+          <motion.h2
+            className="mb-3 font-display text-lg font-bold text-text-primary"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 }}
+          >
             Popular Today
-          </h2>
-          <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
-            {featured.map((item) => (
-              <div key={item.id} className="w-[140px] shrink-0">
-                <button
+          </motion.h2>
+          <motion.div
+            className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.15 }}
+          >
+            {featured.map((item, index) => (
+              <motion.div
+                key={item.id}
+                className="w-[140px] shrink-0"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.15 + index * 0.05 }}
+              >
+                <motion.button
                   type="button"
                   onClick={() => setSelectedItem(item)}
                   className="w-full overflow-hidden rounded-card bg-white text-left shadow-card"
+                  whileHover={{ y: -4, shadow: 'var(--shadow-warm)' }}
+                  whileTap={{ scale: 0.95 }}
                 >
                   <img
                     src={item.imageUrl}
@@ -118,36 +172,49 @@ export function MenuPage() {
                       {restaurant.currency} {item.price}
                     </p>
                   </div>
-                </button>
-              </div>
+                </motion.button>
+              </motion.div>
             ))}
-          </div>
-        </section>
+          </motion.div>
+        </motion.section>
       )}
 
-      <section>
+      <motion.section variants={itemVariants} layout>
         <CategoryTabs
           categories={categoryTabs}
           activeId={activeCategory}
           onChange={setActiveCategory}
         />
-        <div className="mt-4 grid grid-cols-2 gap-3 px-4">
-          {filteredItems.map((item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              currency={restaurant.currency}
-              onSelect={setSelectedItem}
-              onQuickAdd={handleQuickAdd}
-            />
+        <motion.div
+          className="mt-4 grid grid-cols-2 gap-3 px-4"
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          key={activeCategory}
+          layout
+        >
+          {filteredItems.map((item, index) => (
+            <motion.div key={item.id} variants={itemVariants}>
+              <ItemCard
+                item={item}
+                currency={restaurant.currency}
+                onSelect={setSelectedItem}
+                onQuickAdd={handleQuickAdd}
+              />
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
         {filteredItems.length === 0 && (
-          <p className="px-4 py-8 text-center text-sm text-text-muted">
+          <motion.p
+            className="px-4 py-8 text-center text-sm text-text-muted"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+          >
             No items in this category.
-          </p>
+          </motion.p>
         )}
-      </section>
+      </motion.section>
 
       <ItemDetailSheet
         item={selectedItem}
@@ -155,6 +222,6 @@ export function MenuPage() {
         onClose={() => setSelectedItem(null)}
         onAddToCart={handleAddFromSheet}
       />
-    </div>
+    </motion.div>
   )
 }

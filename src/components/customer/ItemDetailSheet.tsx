@@ -51,42 +51,57 @@ export function ItemDetailSheet({
   }
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {item && (
         <>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40"
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
             onClick={handleClose}
           />
           <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
+            initial={{ y: '100%', opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: '100%', opacity: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
             className="fixed bottom-0 left-0 right-0 z-50 mx-auto max-h-[90dvh] max-w-[480px] overflow-y-auto rounded-t-[28px] bg-cream-50"
           >
-            <div className="relative">
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-t-[28px]">
-                <img
+            <div className="relative overflow-hidden">
+              <motion.div className="aspect-[16/10] w-full overflow-hidden rounded-t-[28px]">
+                <motion.img
                   src={item.imageUrl}
                   alt={item.name}
                   className="h-full w-full object-cover"
+                  initial={{ scale: 1.1 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', damping: 20 }}
                 />
-              </div>
-              <button
+              </motion.div>
+              <motion.button
                 type="button"
                 onClick={handleClose}
                 className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-forest-700 shadow-card backdrop-blur-sm"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
               >
                 <X className="h-5 w-5" />
-              </button>
+              </motion.button>
             </div>
 
-            <div className="space-y-4 px-5 pb-8 pt-4">
-              <div>
+            <motion.div
+              className="space-y-4 px-5 pb-8 pt-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.1 }}
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 }}
+              >
                 <h2 className="font-display text-2xl font-bold text-text-primary">
                   {item.name}
                 </h2>
@@ -98,82 +113,123 @@ export function ItemDetailSheet({
                     Allergens: {item.allergens.join(', ')}
                   </p>
                 )}
-              </div>
+              </motion.div>
 
               {item.addOns && item.addOns.length > 0 && (
-                <div>
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                >
                   <h3 className="mb-2 text-sm font-semibold text-text-primary">
                     Add-ons
                   </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {item.addOns.map((addOn) => {
+                  <motion.div className="flex flex-wrap gap-2">
+                    {item.addOns.map((addOn, index) => {
                       const selected = selectedAddOns.some((a) => a.id === addOn.id)
                       return (
-                        <button
+                        <motion.button
                           key={addOn.id}
                           type="button"
                           onClick={() => toggleAddOn(addOn)}
                           className={[
-                            'rounded-pill border px-3 py-1.5 text-xs font-medium transition-colors',
+                            'rounded-pill border px-3 py-1.5 text-xs font-medium',
                             selected
-                              ? 'border-clay-500 bg-clay-500 text-white'
+                              ? 'border-clay-500 bg-clay-500 text-white shadow-sm'
                               : 'border-border-warm bg-white text-text-muted',
                           ].join(' ')}
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.2 + index * 0.04 }}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
                         >
                           {addOn.name} (+{formatPrice(addOn.price, currency)})
-                        </button>
+                        </motion.button>
                       )
                     })}
-                  </div>
-                </div>
+                  </motion.div>
+                </motion.div>
               )}
 
-              <div>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 }}
+              >
                 <label
                   htmlFor="item-notes"
                   className="mb-1.5 block text-[13px] font-medium text-text-primary"
                 >
                   Special instructions
                 </label>
-                <input
+                <motion.input
                   id="item-notes"
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="e.g. no onions"
-                  className="h-[52px] w-full rounded-pill border border-border-warm bg-white px-4 text-sm outline-none transition-colors focus:border-clay-500"
+                  className="h-[52px] w-full rounded-pill border border-border-warm bg-white px-4 text-sm outline-none transition-all duration-200 focus:border-clay-500"
+                  whileFocus={{ boxShadow: '0 0 0 3px rgba(212, 145, 90, 0.1)' }}
                 />
-              </div>
+              </motion.div>
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 rounded-pill border border-border-warm bg-white px-2 py-1">
-                  <button
+              <motion.div
+                className="flex items-center justify-between"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+              >
+                <motion.div className="flex items-center gap-3 rounded-pill border border-border-warm bg-white px-2 py-1">
+                  <motion.button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-cream-100"
+                    className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-cream-100 transition-colors"
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
                   >
                     <Minus className="h-4 w-4" />
-                  </button>
-                  <span className="min-w-[1.5rem] text-center text-base font-semibold">
+                  </motion.button>
+                  <motion.span
+                    className="min-w-[1.5rem] text-center text-base font-semibold"
+                    key={quantity}
+                    initial={{ scale: 0.8 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 300 }}
+                  >
                     {quantity}
-                  </span>
-                  <button
+                  </motion.span>
+                  <motion.button
                     type="button"
                     onClick={() => setQuantity((q) => q + 1)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-cream-100"
+                    className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-cream-100 transition-colors"
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
                   >
                     <Plus className="h-4 w-4" />
-                  </button>
-                </div>
-                <span className="text-lg font-bold text-clay-500">
+                  </motion.button>
+                </motion.div>
+                <motion.span
+                  className="text-lg font-bold text-clay-500"
+                  key={lineTotal}
+                  initial={{ scale: 0.8 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 300 }}
+                >
                   {formatPrice(lineTotal, currency)}
-                </span>
-              </div>
+                </motion.span>
+              </motion.div>
 
-              <Button fullWidth onClick={handleAdd}>
-                Add to Cart
-              </Button>
-            </div>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.35 }}
+              >
+                <Button fullWidth onClick={handleAdd}>
+                  Add to Cart
+                </Button>
+              </motion.div>
+            </motion.div>
           </motion.div>
         </>
       )}

@@ -1,10 +1,35 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { CartSummary } from '../../components/customer/CartSummary'
 import { Button } from '../../components/ui/Button'
 import { demoRestaurant, getTableById } from '../../data/mockData'
 import { useCartStore } from '../../store/cartStore'
 import { useOrderStore } from '../../store/orderStore'
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.1,
+    },
+  },
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: 'spring',
+      stiffness: 100,
+      damping: 15,
+    },
+  },
+}
 
 export function CheckoutPage() {
   const navigate = useNavigate()
@@ -54,44 +79,72 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="space-y-5 px-4 pt-6">
-      <h1 className="font-display text-2xl font-bold text-text-primary">Checkout</h1>
+    <motion.div
+      className="space-y-5 px-4 pt-6 pb-8"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+    >
+      <motion.h1
+        className="font-display text-2xl font-bold text-text-primary"
+        variants={itemVariants}
+      >
+        Checkout
+      </motion.h1>
 
-      <div className="rounded-card bg-white p-4 shadow-card">
+      <motion.div
+        className="rounded-card bg-white p-4 shadow-card"
+        variants={itemVariants}
+        whileHover={{ shadow: 'var(--shadow-warm)' }}
+      >
         <p className="text-sm text-text-muted">Ordering for</p>
         <p className="font-semibold text-text-primary">
           {table?.label ?? 'Your table'} · {demoRestaurant.name}
         </p>
-      </div>
+      </motion.div>
 
-      <div>
+      <motion.div variants={itemVariants}>
         <label
           htmlFor="order-notes"
           className="mb-1.5 block text-[13px] font-medium text-text-primary"
         >
           Special instructions for the kitchen
         </label>
-        <textarea
+        <motion.textarea
           id="order-notes"
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
           placeholder="Any allergies or requests for the whole order..."
           rows={3}
-          className="w-full resize-none rounded-2xl border border-border-warm bg-white px-4 py-3 text-sm outline-none transition-colors focus:border-clay-500"
+          className="w-full resize-none rounded-2xl border border-border-warm bg-white px-4 py-3 text-sm outline-none transition-all duration-200 focus:border-clay-500 focus:shadow-lg"
+          whileFocus={{ boxShadow: '0 0 0 3px rgba(212, 145, 90, 0.1)' }}
         />
-      </div>
+      </motion.div>
 
-      <CartSummary
-        subtotal={subtotal}
-        tax={tax}
-        total={total}
-        currency={demoRestaurant.currency}
-        taxRate={demoRestaurant.taxRate}
-      />
+      <motion.div variants={itemVariants}>
+        <CartSummary
+          subtotal={subtotal}
+          tax={tax}
+          total={total}
+          currency={demoRestaurant.currency}
+          taxRate={demoRestaurant.taxRate}
+        />
+      </motion.div>
 
-      <Button fullWidth onClick={handlePlaceOrder} disabled={loading}>
-        {loading ? 'Placing order…' : 'Place Order'}
-      </Button>
-    </div>
+      <motion.div variants={itemVariants}>
+        <Button fullWidth onClick={handlePlaceOrder} disabled={loading}>
+          {loading ? (
+            <motion.span
+              animate={{ opacity: [1, 0.5, 1] }}
+              transition={{ duration: 1.5, repeat: Number.POSITIVE_INFINITY }}
+            >
+              Placing order…
+            </motion.span>
+          ) : (
+            'Place Order'
+          )}
+        </Button>
+      </motion.div>
+    </motion.div>
   )
 }
