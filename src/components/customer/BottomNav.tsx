@@ -16,13 +16,12 @@ export function BottomNav() {
 
   return (
     <motion.nav 
-      className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-dark-surface/85 backdrop-blur-xl border border-warm-amber/20 shadow-warm h-14"
-      style={{ width: 'fit-content', maxWidth: 'calc(100% - 32px)' }}
+      className="fixed bottom-6 left-6 right-6 z-40 rounded-3xl bg-dark-surface/70 backdrop-blur-xl border border-dark-secondary/50 shadow-warm h-14"
       initial={{ y: 100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ type: 'spring', stiffness: 200, damping: 25, delay: 0.3 }}
     >
-      <div className="flex items-center justify-center h-full px-3 gap-2">
+      <div className="flex items-center justify-around h-full px-4 gap-3">
         {tabs.map(({ to, icon: Icon, end, badge }) => (
           <NavLink
             key={to}
