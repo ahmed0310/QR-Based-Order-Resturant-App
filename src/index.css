@@ -1,37 +1,48 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-cream-50: #fdf8f3;
-  --color-cream-100: #f7ede2;
-  --color-cream-200: #edd9c8;
+  /* Luxury Palette - Deep, Sophisticated Colors */
+  --color-dark: #0f0f0f;
+  --color-dark-secondary: #1a1a1a;
+  --color-dark-tertiary: #2a2a2a;
+  
+  --color-gold-50: #fef7e6;
+  --color-gold-100: #fde8c3;
+  --color-gold-200: #fcd89f;
+  --color-gold-300: #fac87b;
+  --color-gold-400: #f9b857;
+  --color-gold-500: #d4a574;
+  --color-gold-600: #b8915a;
+  
+  --color-cream: #faf8f4;
+  --color-cream-light: #f5f2ed;
+  --color-cream-secondary: #ebe8e0;
 
-  --color-forest-700: #2d3b2d;
-  --color-forest-800: #1e2a1e;
-  --color-forest-900: #141c14;
+  --color-accent-gold: #d4af37;
+  --color-accent-burgundy: #8b2e2e;
+  
+  --color-forest-700: #1a3a2e;
+  --color-forest-800: #0f2818;
+  
+  --color-text-primary: #1a1a1a;
+  --color-text-light: #f5f2ed;
+  --color-text-muted: #7a7a7a;
+  --color-border-subtle: #e8e4dc;
 
-  --color-clay-400: #d4915a;
-  --color-clay-500: #c47b5a;
-  --color-clay-600: #a8623e;
-
-  --color-dark-base: #1a1a14;
-  --color-dark-surface: #2a2920;
-  --color-dark-elevated: #3a3830;
-
-  --color-text-primary: #1c1c1c;
-  --color-text-muted: #9a8f86;
-  --color-border-warm: #e8ddd5;
-
-  --color-success: #4a7c5f;
+  --color-success: #5ba369;
   --color-warning: #d4915a;
 
   --font-display: 'Playfair Display', serif;
   --font-body: 'Inter', system-ui, sans-serif;
+  --font-accent: 'Georgia', serif;
 
-  --radius-card: 20px;
+  --radius-card: 12px;
   --radius-pill: 999px;
 
-  --shadow-warm: 0 4px 24px rgba(45, 59, 45, 0.08);
-  --shadow-card: 0 2px 12px rgba(45, 59, 45, 0.06);
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-warm: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.1);
+  --shadow-premium: 0 12px 40px rgba(212, 175, 55, 0.15);
 }
 
 @layer base {
@@ -49,7 +60,7 @@
   body {
     margin: 0;
     font-family: var(--font-body);
-    background-color: var(--color-cream-100);
+    background-color: var(--color-cream);
     color: var(--color-text-primary);
   }
 
@@ -61,6 +72,12 @@
 @layer utilities {
   .font-display {
     font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.5px;
+  }
+
+  .font-accent {
+    font-family: var(--font-accent);
   }
 
   .scrollbar-hide {
@@ -70,5 +87,26 @@
 
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, #d4af37 0%, #b8915a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glass-effect {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .premium-border {
+    border: 1px solid var(--color-border-subtle);
+  }
+
+  .premium-shadow {
+    box-shadow: var(--shadow-premium);
   }
 }

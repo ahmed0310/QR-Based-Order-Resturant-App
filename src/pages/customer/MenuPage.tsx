@@ -116,106 +116,160 @@ export function MenuPage() {
 
   return (
     <motion.div
-      className="space-y-5 pb-4 pt-2"
+      className="min-h-screen bg-cream"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
     >
-      <motion.div variants={itemVariants}>
+      {/* Hero Section */}
+      <motion.div variants={itemVariants} className="w-full">
         <MenuHero restaurant={restaurant} table={table} />
       </motion.div>
 
-      {featured.length > 0 && activeCategory === 'all' && (
-        <motion.section
-          className="px-4"
-          variants={itemVariants}
-          key="featured"
-          layout
-        >
-          <motion.h2
-            className="mb-3 font-display text-lg font-bold text-text-primary"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.1 }}
+      {/* Main Content */}
+      <div className="mx-auto max-w-7xl">
+        {/* Featured Section */}
+        {featured.length > 0 && activeCategory === 'all' && (
+          <motion.section
+            className="px-4 md:px-8 py-8 md:py-12"
+            variants={itemVariants}
+            key="featured"
+            layout
           >
-            Popular Today
-          </motion.h2>
-          <motion.div
-            className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.15 }}
-          >
-            {featured.map((item, index) => (
-              <motion.div
-                key={item.id}
-                className="w-[140px] shrink-0"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.15 + index * 0.05 }}
-              >
+            {/* Section Header */}
+            <motion.div
+              className="mb-8 flex items-center gap-4"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 }}
+            >
+              <div className="flex-1">
+                <h2 className="font-display text-2xl md:text-3xl font-bold text-text-primary">
+                  Chef&apos;s Signature Dishes
+                </h2>
+                <p className="mt-1 text-sm text-text-muted">
+                  Specially curated selections, expertly prepared
+                </p>
+              </div>
+              <div className="h-1 w-16 bg-gradient-to-r from-accent-gold to-accent-gold/20 rounded-full" />
+            </motion.div>
+
+            {/* Featured Items Carousel */}
+            <motion.div
+              className="flex gap-4 md:gap-6 overflow-x-auto pb-2 scrollbar-hide"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.15 }}
+            >
+              {featured.map((item, index) => (
                 <motion.button
+                  key={item.id}
                   type="button"
                   onClick={() => setSelectedItem(item)}
-                  className="w-full overflow-hidden rounded-card bg-white text-left shadow-card"
-                  whileHover={{ y: -4, shadow: 'var(--shadow-warm)' }}
-                  whileTap={{ scale: 0.95 }}
+                  className="group min-w-[200px] md:min-w-[240px] overflow-hidden rounded-radius-card bg-cream border border-cream-secondary premium-shadow transition-all duration-300"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.15 + index * 0.05 }}
+                  whileHover={{ y: -8, boxShadow: 'var(--shadow-premium)' }}
                 >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.name}
-                    className="aspect-square w-full object-cover"
-                  />
-                  <div className="p-2">
-                    <p className="line-clamp-1 text-xs font-semibold">{item.name}</p>
-                    <p className="text-xs text-clay-500">
+                  <div className="relative aspect-video overflow-hidden bg-dark-tertiary">
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent opacity-40" />
+                  </div>
+                  <div className="p-4">
+                    <p className="font-display font-semibold text-text-primary group-hover:text-accent-gold transition-colors">
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-text-muted mt-1 line-clamp-1">
+                      {item.description}
+                    </p>
+                    <p className="font-accent font-bold text-accent-gold mt-3">
                       {restaurant.currency} {item.price}
                     </p>
                   </div>
                 </motion.button>
-              </motion.div>
-            ))}
-          </motion.div>
-        </motion.section>
-      )}
+              ))}
+            </motion.div>
+          </motion.section>
+        )}
 
-      <motion.section variants={itemVariants} layout>
-        <CategoryTabs
-          categories={categoryTabs}
-          activeId={activeCategory}
-          onChange={setActiveCategory}
-        />
+        {/* Divider */}
         <motion.div
-          className="mt-4 grid grid-cols-2 gap-3 px-4"
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          key={activeCategory}
+          className="px-4 md:px-8"
+          variants={itemVariants}
+        >
+          <div className="h-px bg-gradient-to-r from-transparent via-cream-secondary to-transparent" />
+        </motion.div>
+
+        {/* Menu Section */}
+        <motion.section
+          className="px-4 md:px-8 py-8 md:py-12"
+          variants={itemVariants}
           layout
         >
-          {filteredItems.map((item, index) => (
-            <motion.div key={item.id} variants={itemVariants}>
-              <ItemCard
-                item={item}
-                currency={restaurant.currency}
-                onSelect={setSelectedItem}
-                onQuickAdd={handleQuickAdd}
-              />
-            </motion.div>
-          ))}
-        </motion.div>
-        {filteredItems.length === 0 && (
-          <motion.p
-            className="px-4 py-8 text-center text-sm text-text-muted"
+          {/* Section Header */}
+          <motion.div
+            className="mb-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
           >
-            No items in this category.
-          </motion.p>
-        )}
-      </motion.section>
+            <h2 className="font-display text-2xl md:text-3xl font-bold text-text-primary mb-6">
+              Our Menu
+            </h2>
+            {/* Category Tabs */}
+            <CategoryTabs
+              categories={categoryTabs}
+              activeId={activeCategory}
+              onChange={setActiveCategory}
+            />
+          </motion.div>
 
+          {/* Menu Grid */}
+          <motion.div
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            key={activeCategory}
+            layout
+          >
+            {filteredItems.map((item) => (
+              <motion.div key={item.id} variants={itemVariants}>
+                <ItemCard
+                  item={item}
+                  currency={restaurant.currency}
+                  onSelect={setSelectedItem}
+                  onQuickAdd={handleQuickAdd}
+                />
+              </motion.div>
+            ))}
+          </motion.div>
+
+          {/* Empty State */}
+          {filteredItems.length === 0 && (
+            <motion.div
+              className="flex flex-col items-center justify-center py-16 text-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              <p className="text-lg font-display text-text-muted">
+                No items in this category.
+              </p>
+              <p className="text-sm text-text-muted mt-2">
+                Please select another category or check back later.
+              </p>
+            </motion.div>
+          )}
+        </motion.section>
+      </div>
+
+      {/* Detail Sheet Modal */}
       <ItemDetailSheet
         item={selectedItem}
         currency={restaurant.currency}

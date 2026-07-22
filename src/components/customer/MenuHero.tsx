@@ -33,54 +33,86 @@ const itemVariants = {
 export function MenuHero({ restaurant, table }: MenuHeroProps) {
   return (
     <motion.div
-      className="relative mx-4 overflow-hidden rounded-[28px] bg-forest-700 shadow-warm"
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
+      className="relative w-full overflow-hidden bg-dark-secondary"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       transition={{ type: 'spring', stiffness: 80, damping: 20, delay: 0.05 }}
     >
-      <img
-        src={restaurant.coverUrl}
-        alt=""
-        className="absolute inset-0 h-full w-full object-cover opacity-40"
-      />
+      {/* Premium Background with Gradient Overlay */}
+      <div className="absolute inset-0">
+        <img
+          src={restaurant.coverUrl}
+          alt=""
+          className="h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-dark/70 via-dark/80 to-dark-secondary/95" />
+        <div className="absolute inset-0 bg-gradient-to-t from-dark-secondary via-transparent to-transparent" />
+      </div>
+
+      {/* Decorative Elements */}
+      <div className="absolute top-0 left-0 w-96 h-96 bg-accent-gold/5 rounded-full blur-3xl" />
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-accent-gold/3 rounded-full blur-3xl" />
+
+      {/* Content */}
       <motion.div
-        className="relative flex flex-col items-center px-6 pb-8 pt-10 text-center"
+        className="relative flex flex-col items-center px-4 md:px-8 py-12 md:py-16 text-center"
         variants={containerVariants}
         initial="hidden"
         animate="visible"
       >
+        {/* Logo */}
         <motion.div
-          className="mb-3 h-16 w-16 overflow-hidden rounded-full border-2 border-white/30 shadow-lg"
+          className="mb-6 md:mb-8"
           variants={itemVariants}
-          whileHover={{ scale: 1.08, borderColor: 'rgba(255, 255, 255, 0.5)' }}
+          whileHover={{ scale: 1.08 }}
           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
         >
-          <img
-            src={restaurant.logoUrl}
-            alt={restaurant.name}
-            className="h-full w-full object-cover"
-          />
+          <div className="h-20 w-20 md:h-24 md:w-24 overflow-hidden rounded-full border-2 border-accent-gold/40 shadow-premium backdrop-blur-sm p-1 bg-white/5">
+            <img
+              src={restaurant.logoUrl}
+              alt={restaurant.name}
+              className="h-full w-full object-cover rounded-full"
+            />
+          </div>
         </motion.div>
+
+        {/* Restaurant Name */}
         <motion.h1
-          className="font-display text-[28px] font-bold leading-tight text-white"
+          className="font-display text-4xl md:text-5xl font-bold leading-tight text-cream-light mb-2 tracking-tight"
           variants={itemVariants}
         >
           {restaurant.name}
         </motion.h1>
+
+        {/* Decorative Line */}
+        <motion.div
+          className="w-16 h-1 bg-gradient-to-r from-accent-gold/0 via-accent-gold to-accent-gold/0 mb-4"
+          variants={itemVariants}
+        />
+
+        {/* Tagline */}
         <motion.p
-          className="mt-1 text-sm text-white/70"
+          className="text-sm md:text-base text-cream-secondary font-accent italic mb-6"
           variants={itemVariants}
         >
-          Scan · Browse · Order in seconds
+          Experience Fine Dining at Your Table
         </motion.p>
-        <motion.span
-          className="mt-4 rounded-pill bg-white/15 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+
+        {/* Table Badge */}
+        <motion.div
+          className="inline-flex items-center gap-3 px-5 py-3 rounded-full bg-gradient-to-r from-accent-gold/10 to-transparent border border-accent-gold/30 backdrop-blur-sm"
           variants={itemVariants}
-          whileHover={{ scale: 1.05, backgroundColor: 'rgba(255, 255, 255, 0.25)' }}
+          whileHover={{ scale: 1.05, borderColor: 'rgba(212, 175, 55, 0.6)' }}
         >
-          {table.label}
-        </motion.span>
+          <span className="w-2 h-2 rounded-full bg-accent-gold animate-pulse" />
+          <span className="text-xs md:text-sm font-medium text-accent-gold uppercase tracking-widest">
+            {table.label}
+          </span>
+        </motion.div>
       </motion.div>
+
+      {/* Bottom Accent */}
+      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-accent-gold/30 to-transparent" />
     </motion.div>
   )
 }

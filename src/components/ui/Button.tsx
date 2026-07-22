@@ -11,18 +11,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-clay-500 text-white shadow-sm',
+    'bg-gradient-to-r from-accent-gold to-accent-gold/90 text-dark premium-shadow font-medium',
   secondary:
-    'border-2 border-clay-500 text-clay-500 bg-transparent',
-  ghost: 'text-text-muted bg-transparent',
-  danger: 'bg-red-500 text-white',
-}
-
-const hoverBg: Record<Variant, string> = {
-  primary: 'group-hover:bg-clay-600',
-  secondary: 'group-hover:bg-clay-500/5',
-  ghost: 'group-hover:text-text-primary',
-  danger: 'group-hover:bg-red-600',
+    'border-2 border-accent-gold/50 text-accent-gold bg-transparent hover:border-accent-gold',
+  ghost: 'text-text-muted hover:text-accent-gold bg-transparent',
+  danger: 'bg-red-600/90 text-white premium-shadow font-medium',
 }
 
 export function Button({
@@ -37,7 +30,7 @@ export function Button({
       type="button"
       className={[
         'group relative inline-flex h-[52px] items-center justify-center rounded-pill px-6',
-        'text-[15px] font-semibold overflow-hidden',
+        'text-base font-medium overflow-hidden transition-all duration-300',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         fullWidth ? 'w-full' : '',
@@ -45,13 +38,14 @@ export function Button({
       ]
         .filter(Boolean)
         .join(' ')}
-      whileHover={{ scale: props.disabled ? 1 : 1.02 }}
-      whileTap={{ scale: props.disabled ? 1 : 0.96 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+      whileHover={{ scale: props.disabled ? 1 : 1.04, boxShadow: props.disabled ? 'none' : '0 12px 40px rgba(212, 175, 55, 0.25)' }}
+      whileTap={{ scale: props.disabled ? 1 : 0.94 }}
+      transition={{ type: 'spring', stiffness: 350, damping: 25 }}
       {...props}
     >
       <motion.div
-        className="absolute inset-0 bg-white/10 rounded-pill opacity-0 group-hover:opacity-100"
+        className="absolute inset-0 rounded-pill opacity-0 group-hover:opacity-20"
+        style={{ background: variant === 'primary' ? 'white' : 'gold' }}
         transition={{ duration: 0.3 }}
       />
       <motion.span className="relative z-10">{children}</motion.span>
