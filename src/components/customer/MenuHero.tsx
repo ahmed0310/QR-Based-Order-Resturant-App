@@ -33,41 +33,44 @@ const itemVariants = {
 export function MenuHero({ restaurant, table }: MenuHeroProps) {
   return (
     <motion.div
-      className="relative w-full overflow-hidden bg-dark-secondary"
+      className="relative w-full overflow-hidden"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ type: 'spring', stiffness: 80, damping: 20, delay: 0.05 }}
     >
-      {/* Premium Background with Gradient Overlay */}
-      <div className="absolute inset-0">
+      {/* Rich Gradient Background */}
+      <div className="absolute inset-0 gradient-bg" />
+      <div className="absolute inset-0 bg-gradient-to-b from-gradient-start/70 via-gradient-mid/60 to-gradient-end/70" />
+      
+      {/* Cover Image Overlay */}
+      <div className="absolute inset-0 opacity-30">
         <img
           src={restaurant.coverUrl}
           alt=""
           className="h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-dark/70 via-dark/80 to-dark-secondary/95" />
-        <div className="absolute inset-0 bg-gradient-to-t from-dark-secondary via-transparent to-transparent" />
       </div>
 
-      {/* Decorative Elements */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-accent-gold/5 rounded-full blur-3xl" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-accent-gold/3 rounded-full blur-3xl" />
+      {/* Floating Decorative Blobs */}
+      <div className="absolute top-10 left-10 w-64 h-64 bg-jewel-amethyst/20 rounded-full blur-3xl float-animation-slow" />
+      <div className="absolute bottom-20 right-5 w-80 h-80 bg-jewel-rose/15 rounded-full blur-3xl float-animation" />
+      <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-accent-primary/10 rounded-full blur-3xl" />
 
       {/* Content */}
       <motion.div
-        className="relative flex flex-col items-center px-4 md:px-8 py-12 md:py-16 text-center"
+        className="relative flex flex-col items-center px-4 md:px-8 py-12 md:py-20 text-center"
         variants={containerVariants}
         initial="hidden"
         animate="visible"
       >
         {/* Logo */}
         <motion.div
-          className="mb-6 md:mb-8"
+          className="mb-8 md:mb-10 blur-glow"
           variants={itemVariants}
-          whileHover={{ scale: 1.08 }}
+          whileHover={{ scale: 1.1 }}
           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
         >
-          <div className="h-20 w-20 md:h-24 md:w-24 overflow-hidden rounded-full border-2 border-accent-gold/40 shadow-premium backdrop-blur-sm p-1 bg-white/5">
+          <div className="h-24 w-24 md:h-28 md:w-28 overflow-hidden rounded-full border-3 border-accent-primary/60 glow-effect backdrop-blur-xl p-1 bg-gradient-to-br from-white/10 to-white/5">
             <img
               src={restaurant.logoUrl}
               alt={restaurant.name}
@@ -78,7 +81,7 @@ export function MenuHero({ restaurant, table }: MenuHeroProps) {
 
         {/* Restaurant Name */}
         <motion.h1
-          className="font-display text-4xl md:text-5xl font-bold leading-tight text-cream-light mb-2 tracking-tight"
+          className="font-display text-4xl md:text-5xl font-bold leading-tight text-surface-light mb-3 tracking-tight"
           variants={itemVariants}
         >
           {restaurant.name}
@@ -86,13 +89,13 @@ export function MenuHero({ restaurant, table }: MenuHeroProps) {
 
         {/* Decorative Line */}
         <motion.div
-          className="w-16 h-1 bg-gradient-to-r from-accent-gold/0 via-accent-gold to-accent-gold/0 mb-4"
+          className="w-24 h-1 bg-gradient-to-r from-accent-primary via-jewel-amethyst to-accent-primary mb-6 rounded-full"
           variants={itemVariants}
         />
 
         {/* Tagline */}
         <motion.p
-          className="text-sm md:text-base text-cream-secondary font-accent italic mb-6"
+          className="text-sm md:text-base text-surface-light/90 font-accent italic mb-8"
           variants={itemVariants}
         >
           Experience Fine Dining at Your Table
@@ -100,19 +103,19 @@ export function MenuHero({ restaurant, table }: MenuHeroProps) {
 
         {/* Table Badge */}
         <motion.div
-          className="inline-flex items-center gap-3 px-5 py-3 rounded-full bg-gradient-to-r from-accent-gold/10 to-transparent border border-accent-gold/30 backdrop-blur-sm"
+          className="inline-flex items-center gap-3 px-6 py-3 rounded-full bg-gradient-to-r from-accent-primary/20 via-jewel-amethyst/15 to-jewel-rose/10 border border-accent-primary/40 backdrop-blur-xl glow-effect"
           variants={itemVariants}
-          whileHover={{ scale: 1.05, borderColor: 'rgba(212, 175, 55, 0.6)' }}
+          whileHover={{ scale: 1.08 }}
         >
-          <span className="w-2 h-2 rounded-full bg-accent-gold animate-pulse" />
-          <span className="text-xs md:text-sm font-medium text-accent-gold uppercase tracking-widest">
+          <motion.span className="w-2 h-2 rounded-full bg-accent-primary animate-pulse" />
+          <span className="text-xs md:text-sm font-medium text-accent-primary uppercase tracking-widest">
             {table.label}
           </span>
         </motion.div>
       </motion.div>
 
-      {/* Bottom Accent */}
-      <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-accent-gold/30 to-transparent" />
+      {/* Bottom Accent Glow */}
+      <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-jewel-amethyst/40 to-transparent blur-sm" />
     </motion.div>
   )
 }

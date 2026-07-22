@@ -5,7 +5,7 @@ export const demoRestaurant: Restaurant = {
   slug: 'demo-restaurant',
   name: 'Al Noor Kitchen',
   logoUrl:
-    'https://images.unsplash.com/photo-1555521309-c6fb038d1000?w=200&h=200&fit=crop',
+    '/images/logo.png',
   coverUrl:
     'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200&h=600&fit=crop',
   currency: 'AED',
@@ -36,7 +36,7 @@ export const demoMenuItems: FoodItem[] = [
     description: 'Creamy chickpea dip with olive oil, paprika, and fresh pita.',
     price: 22,
     imageUrl:
-      'https://images.unsplash.com/photo-1571068316344-75bc76f77890?w=600&h=400&fit=crop',
+      '/images/food/hummus-pita.png',
     isAvailable: true,
     isFeatured: true,
     allergens: ['Sesame', 'Gluten'],
@@ -224,7 +224,7 @@ export const demoMenuItems: FoodItem[] = [
     description: 'Blended Alphonso mango with yogurt and honey.',
     price: 18,
     imageUrl:
-      'https://images.unsplash.com/photo-1505252581403-4f4f146ea2c8?w=600&h=400&fit=crop',
+      '/images/food/mango-smoothie.png',
     isAvailable: true,
     isFeatured: false,
     allergens: ['Dairy'],

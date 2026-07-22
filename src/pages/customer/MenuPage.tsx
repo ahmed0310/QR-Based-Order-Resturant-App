@@ -116,7 +116,7 @@ export function MenuPage() {
 
   return (
     <motion.div
-      className="min-h-screen bg-cream"
+      className="min-h-screen bg-gradient-to-br from-surface via-surface-light to-surface-secondary"
       variants={containerVariants}
       initial="hidden"
       animate="visible"

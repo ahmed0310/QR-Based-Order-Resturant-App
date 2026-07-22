@@ -11,11 +11,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-gradient-to-r from-accent-gold to-accent-gold/90 text-dark premium-shadow font-medium',
+    'bg-gradient-to-r from-jewel-amethyst via-jewel-rose to-accent-primary text-white premium-shadow font-medium shadow-lg',
   secondary:
-    'border-2 border-accent-gold/50 text-accent-gold bg-transparent hover:border-accent-gold',
-  ghost: 'text-text-muted hover:text-accent-gold bg-transparent',
-  danger: 'bg-red-600/90 text-white premium-shadow font-medium',
+    'border-2 border-jewel-amethyst/60 text-jewel-amethyst bg-white/10 backdrop-blur-sm hover:border-jewel-rose',
+  ghost: 'text-text-muted hover:text-jewel-amethyst bg-transparent',
+  danger: 'bg-gradient-to-r from-red-600 to-red-700 text-white premium-shadow font-medium',
 }
 
 export function Button({
@@ -38,7 +38,7 @@ export function Button({
       ]
         .filter(Boolean)
         .join(' ')}
-      whileHover={{ scale: props.disabled ? 1 : 1.04, boxShadow: props.disabled ? 'none' : '0 12px 40px rgba(212, 175, 55, 0.25)' }}
+      whileHover={{ scale: props.disabled ? 1 : 1.05, boxShadow: props.disabled ? 'none' : '0 16px 50px rgba(168, 85, 247, 0.4)' }}
       whileTap={{ scale: props.disabled ? 1 : 0.94 }}
       transition={{ type: 'spring', stiffness: 350, damping: 25 }}
       {...props}

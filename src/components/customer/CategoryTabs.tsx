@@ -27,28 +27,28 @@ export function CategoryTabs({
             type="button"
             onClick={() => onChange(cat.id)}
             className={[
-              'relative shrink-0 rounded-pill px-5 md:px-6 py-2.5 md:py-3 text-sm md:text-base font-medium',
+              'relative shrink-0 rounded-2xl px-5 md:px-6 py-2.5 md:py-3 text-sm md:text-base font-medium',
               'transition-all duration-300 whitespace-nowrap',
               isActive
-                ? 'text-cream-light'
+                ? 'text-surface-light'
                 : 'text-text-muted hover:text-text-primary',
             ].join(' ')}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05, type: 'spring', stiffness: 100 }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.92 }}
           >
             {isActive && (
               <motion.div
-                className="absolute inset-0 rounded-pill bg-gradient-to-r from-accent-gold to-accent-gold/70 -z-10"
+                className="absolute inset-0 rounded-2xl bg-gradient-to-r from-jewel-amethyst via-jewel-rose to-accent-primary -z-10 shadow-lg"
                 layoutId="activeTab"
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
               />
             )}
             {!isActive && (
               <motion.div
-                className="absolute inset-0 rounded-pill border border-cream-secondary -z-10"
+                className="absolute inset-0 rounded-2xl border border-border-subtle/50 bg-white/30 backdrop-blur-sm -z-10"
                 transition={{ duration: 0.3 }}
               />
             )}

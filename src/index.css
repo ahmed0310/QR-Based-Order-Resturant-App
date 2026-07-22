@@ -1,48 +1,50 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Luxury Palette - Deep, Sophisticated Colors */
-  --color-dark: #0f0f0f;
-  --color-dark-secondary: #1a1a1a;
-  --color-dark-tertiary: #2a2a2a;
+  /* Rich Luxury Palette - Jewel Tones & Gradients */
+  --color-rich-dark: #0d1117;
+  --color-rich-purple: #1a0f2e;
+  --color-rich-deep: #2d1b4e;
   
-  --color-gold-50: #fef7e6;
-  --color-gold-100: #fde8c3;
-  --color-gold-200: #fcd89f;
-  --color-gold-300: #fac87b;
-  --color-gold-400: #f9b857;
-  --color-gold-500: #d4a574;
-  --color-gold-600: #b8915a;
+  --color-jewel-emerald: #10b981;
+  --color-jewel-sapphire: #6366f1;
+  --color-jewel-amethyst: #a855f7;
+  --color-jewel-rose: #ec4899;
+  --color-jewel-gold: #f59e0b;
   
-  --color-cream: #faf8f4;
-  --color-cream-light: #f5f2ed;
-  --color-cream-secondary: #ebe8e0;
+  --color-accent-primary: #fbbf24;
+  --color-accent-secondary: #34d399;
+  
+  --color-gradient-start: #7c3aed;
+  --color-gradient-mid: #a855f7;
+  --color-gradient-end: #d946ef;
+  
+  --color-surface: #f8f6f3;
+  --color-surface-light: #fefef9;
+  --color-surface-secondary: #f3f0eb;
 
-  --color-accent-gold: #d4af37;
-  --color-accent-burgundy: #8b2e2e;
-  
-  --color-forest-700: #1a3a2e;
-  --color-forest-800: #0f2818;
-  
-  --color-text-primary: #1a1a1a;
-  --color-text-light: #f5f2ed;
-  --color-text-muted: #7a7a7a;
-  --color-border-subtle: #e8e4dc;
+  --color-text-primary: #1f2937;
+  --color-text-light: #f9f7f4;
+  --color-text-muted: #6b7280;
+  --color-border-subtle: #e5e0d8;
 
-  --color-success: #5ba369;
-  --color-warning: #d4915a;
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
 
   --font-display: 'Playfair Display', serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --font-accent: 'Georgia', serif;
 
-  --radius-card: 12px;
+  --radius-card: 28px;
   --radius-pill: 999px;
+  --radius-lg: 32px;
+  --radius-xl: 40px;
 
-  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-warm: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.1);
-  --shadow-premium: 0 12px 40px rgba(212, 175, 55, 0.15);
+  --shadow-subtle: 0 2px 8px rgba(123, 60, 237, 0.08);
+  --shadow-warm: 0 12px 32px rgba(168, 85, 247, 0.12);
+  --shadow-card: 0 8px 24px rgba(123, 60, 237, 0.1);
+  --shadow-premium: 0 20px 60px rgba(168, 85, 247, 0.2);
+  --shadow-glow: 0 0 40px rgba(168, 85, 247, 0.3);
 }
 
 @layer base {
@@ -60,7 +62,7 @@
   body {
     margin: 0;
     font-family: var(--font-body);
-    background-color: var(--color-cream);
+    background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-light) 50%, var(--color-surface-secondary) 100%);
     color: var(--color-text-primary);
   }
 
@@ -90,16 +92,24 @@
   }
 
   .gradient-text {
-    background: linear-gradient(135deg, #d4af37 0%, #b8915a 100%);
+    background: linear-gradient(135deg, var(--color-jewel-amethyst) 0%, var(--color-jewel-rose) 50%, var(--color-accent-primary) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
 
+  .gradient-bg {
+    background: linear-gradient(135deg, var(--color-gradient-start) 0%, var(--color-gradient-mid) 50%, var(--color-gradient-end) 100%);
+  }
+
+  .gradient-gold {
+    background: linear-gradient(135deg, var(--color-accent-primary) 0%, var(--color-jewel-gold) 100%);
+  }
+
   .glass-effect {
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(248, 246, 243, 0.7);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
   }
 
   .premium-border {
@@ -108,5 +118,41 @@
 
   .premium-shadow {
     box-shadow: var(--shadow-premium);
+  }
+
+  .glow-effect {
+    box-shadow: var(--shadow-glow);
+  }
+
+  .float-animation {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .float-animation-slow {
+    animation: float 8s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+
+  .blur-glow {
+    position: relative;
+  }
+
+  .blur-glow::before {
+    content: '';
+    position: absolute;
+    inset: -20px;
+    background: linear-gradient(135deg, var(--color-jewel-amethyst), var(--color-jewel-rose));
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.3;
+    z-index: -1;
   }
 }
