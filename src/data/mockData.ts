@@ -3,7 +3,7 @@ import type { Category, FoodItem, Restaurant, Table } from '../types'
 export const demoRestaurant: Restaurant = {
   id: 'rest-1',
   slug: 'demo-restaurant',
-  name: 'Al Noor Kitchen',
+  name: 'Ahmed Kitchen',
   logoUrl:
     '/images/logo.png',
   coverUrl:
