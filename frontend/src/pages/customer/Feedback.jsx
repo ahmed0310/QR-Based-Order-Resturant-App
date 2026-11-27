@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { AlertCircle, Check } from 'lucide-react';
 import { useCustomer } from '../../customer/context';
 import { useTrackedOrders } from '../../customer/useTrackedOrders';
 import { api, shortOrderId } from '../../customer/helpers';
-import { CenterState, Chip, ErrorNote, Loader, OutlineButton, PrimaryButton, Screen, StarRating } from '../../components/customer/ui';
+import { CenterState, Chip, ErrorNote, Loader, LockedButton, OutlineButton, PrimaryButton, Screen, StarRating } from '../../components/customer/ui';
 
 const TAGS = ['Taste', 'Presentation', 'Speed', 'Friendly staff', 'Value for money'];
 const ASPECTS = [
@@ -29,6 +29,7 @@ const Feedback = () => {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [needRating, setNeedRating] = useState(false);
 
   const detail = `${base}/orders/${orderId}`;
 
@@ -59,7 +60,7 @@ const Feedback = () => {
 
   const submit = async () => {
     if (!rating) {
-      setError('Please tap a star to rate your overall experience.');
+      setNeedRating(true); // Figma C-10 "No Rating Yet (Validation)"
       return;
     }
     setSending(true);
@@ -95,8 +96,21 @@ const Feedback = () => {
       </div>
 
       <section className="bg-c-surface border border-c-line rounded-3xl p-5 flex flex-col items-center gap-2.5">
-        <StarRating value={rating} onChange={setRating} label="Overall experience" />
-        <p className="text-[12px] leading-[15px] text-c-grey">Tap a star to rate your overall experience</p>
+        <StarRating
+          value={rating}
+          onChange={(v) => {
+            setRating(v);
+            setNeedRating(false);
+          }}
+          label="Overall experience"
+        />
+        {needRating && !rating ? (
+          <p role="alert" className="flex items-center gap-1.5 text-[13px] leading-[17px] text-[#f87171]">
+            <AlertCircle className="size-4 shrink-0" /> Choose a star rating to send feedback.
+          </p>
+        ) : (
+          <p className="text-[12px] leading-[15px] text-c-grey">Tap a star to rate your overall experience</p>
+        )}
       </section>
 
       <section className="bg-c-surface border border-c-line rounded-3xl px-5 py-[18px] flex flex-col gap-3.5">
@@ -132,9 +146,13 @@ const Feedback = () => {
       <ErrorNote>{error}</ErrorNote>
 
       <div className="flex flex-col items-center gap-3">
-        <PrimaryButton onClick={submit} loading={sending}>
-          Submit Feedback
-        </PrimaryButton>
+        {rating ? (
+          <PrimaryButton onClick={submit} loading={sending}>
+            Submit Feedback
+          </PrimaryButton>
+        ) : (
+          <LockedButton onClick={submit}>Submit Feedback</LockedButton>
+        )}
         <Link to={detail} className="text-[16px] leading-[22px] text-c-grey underline hover:text-c-light">
           Skip for now
         </Link>

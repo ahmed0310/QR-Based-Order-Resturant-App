@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Ban, CheckCircle2, Plus, Store, Trash2, Unlock } from 'lucide-react';
 import { apiUrl } from '../../utils/api';
-import { Alert, Badge, Button, Card, Dialog, EmptyState, PageHeader, SearchInput, Spinner, StatCard } from '../../components/ui';
+import { Alert, Badge, Button, Card, Dialog, EmptyState, Notice, PageHeader, SearchInput, Spinner, StatCard } from '../../components/ui';
+import { useNotice } from '../../components/useNotice';
 import { authHeaders } from '../../utils/format';
 
 const ManageShopsPage = () => {
@@ -32,21 +33,49 @@ const ManageShopsPage = () => {
     fetchShops();
   }, []);
 
-  const handleToggleStatus = async (shopId) => {
-    setBusyId(shopId);
+  const [toBlock, setToBlock] = useState(null);
+  const [notice, notify, closeNotice] = useNotice();
+
+  const setStatus = async (shop) => {
+    setBusyId(shop._id);
     try {
-      const response = await fetch(apiUrl(`/api/master/shop/${shopId}/toggle-status`), {
+      const response = await fetch(apiUrl(`/api/master/shop/${shop._id}/toggle-status`), {
         method: 'PATCH',
         headers: authHeaders(true),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.msg || 'Failed to update shop status');
-      setShops((prev) => prev.map((s) => (s._id === shopId ? { ...s, status: s.status === 'active' ? 'blocked' : 'active' } : s)));
+      setShops((prev) => prev.map((s) => (s._id === shop._id ? { ...s, status: data.status } : s)));
+      return data.status;
     } catch (err) {
       setError(err.message);
+      return null;
     } finally {
       setBusyId(null);
     }
+  };
+
+  /* Blocking asks first (Figma M-03 Block Confirm), then offers Undo */
+  const confirmBlock = async () => {
+    const shop = toBlock;
+    setToBlock(null);
+    const status = await setStatus(shop);
+    if (status === 'blocked') {
+      notify({
+        title: 'Shop blocked',
+        description: `${shop.name} can’t take orders until you unblock it.`,
+        action: {
+          label: 'Undo',
+          onClick: async () => {
+            if ((await setStatus({ ...shop, status: 'blocked' })) === 'active') notify({ title: 'Block undone', description: `${shop.name} is active again.` });
+          },
+        },
+      });
+    }
+  };
+
+  const handleUnblock = async (shop) => {
+    if ((await setStatus(shop)) === 'active') notify({ title: 'Shop unblocked', description: `${shop.name} can take orders again.` });
   };
 
   const handleDelete = async () => {
@@ -154,7 +183,7 @@ const ManageShopsPage = () => {
                             variant={isActive ? 'soft-warning' : 'soft-success'}
                             icon={isActive ? Ban : Unlock}
                             loading={busyId === shop._id}
-                            onClick={() => handleToggleStatus(shop._id)}
+                            onClick={() => (isActive ? setToBlock(shop) : handleUnblock(shop))}
                           >
                             {isActive ? 'Block' : 'Unblock'}
                           </Button>
@@ -178,7 +207,7 @@ const ManageShopsPage = () => {
         icon={Trash2}
         tone="danger"
         title="Delete this shop?"
-        description={`This action cannot be undone. ${toDelete?.name || 'The shop'}, its menu and its admin account will be permanently removed.`}
+        description={`This action cannot be undone. ${toDelete?.name || 'The shop'}, its menu, tables and admin account will be permanently removed. Past sales records are kept.`}
         cancelLabel="Cancel"
         confirmLabel="Delete Shop"
         confirmVariant="danger"
@@ -186,6 +215,20 @@ const ManageShopsPage = () => {
         onConfirm={handleDelete}
         loading={deleting}
       />
+      <Dialog
+        open={Boolean(toBlock)}
+        onClose={() => setToBlock(null)}
+        icon={Ban}
+        tone="danger"
+        title={`Block ${toBlock?.name}?`}
+        description="Customers won’t be able to order and its admin can’t log in until you unblock it. Nothing is deleted."
+        cancelLabel="Cancel"
+        confirmLabel="Block Shop"
+        confirmVariant="danger"
+        confirmIcon={Ban}
+        onConfirm={confirmBlock}
+      />
+      <Notice notice={notice} onClose={closeNotice} />
       <Dialog
         open={deleted}
         onClose={() => setDeleted(false)}

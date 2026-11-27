@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { capitalize, dishImage, money } from '../../customer/helpers';
-import { PrimaryButton, QtyStepper } from '../../components/customer/ui';
+import { LockedButton, PrimaryButton, QtyStepper } from '../../components/customer/ui';
+import { AlertCircle } from 'lucide-react';
+
+const NOTE_MAX = 150; // matches the API limit
 
 /* Figma: Customer Panel › Item Detail (bottom sheet) */
 const ItemSheet = ({ product, onClose, onAdd }) => {
   const [qty, setQty] = useState(1);
   const [notes, setNotes] = useState('');
   const closeRef = useRef(null);
+  const tooLong = notes.trim().length > NOTE_MAX;
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -42,6 +46,7 @@ const ItemSheet = ({ product, onClose, onAdd }) => {
           className="px-6 pt-4 pb-8 flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (tooLong) return;
             onAdd(product._id, qty, notes);
           }}
         >
@@ -53,22 +58,33 @@ const ItemSheet = ({ product, onClose, onAdd }) => {
             <p className="text-[11px] leading-[14px] text-c-grey">
               {capitalize(product.category)} · {product.isVeg ? 'Vegetarian' : 'Non-vegetarian'}
             </p>
+            {product.allergens && <p className="text-[11px] leading-[14px] text-c-grey">Allergens: {product.allergens}</p>}
           </div>
           <label className="flex flex-col gap-2">
             <span className="text-[12px] leading-[15px] font-medium text-white">Special instructions</span>
             <input
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              maxLength={200}
+              maxLength={400}
               placeholder="e.g. no onions"
-              className="h-12 rounded-3xl border border-c-light bg-white/[0.03] px-5 text-[16px] text-white placeholder:text-c-grey outline-none focus:border-c-primary focus:ring-0 focus:ring-offset-0"
+              aria-invalid={tooLong ? true : undefined}
+              aria-describedby="note-error"
+              className={`h-12 rounded-3xl border bg-white/[0.03] px-5 text-[16px] text-white placeholder:text-c-grey outline-none focus:ring-0 focus:ring-offset-0 ${
+                tooLong ? 'border-[#f87171] focus:border-[#f87171]' : 'border-c-light focus:border-c-primary'
+              }`}
             />
+            {tooLong && (
+              <span id="note-error" role="alert" className="flex items-center gap-1.5 text-[12px] leading-[15px] text-[#f87171]">
+                <AlertCircle className="size-3.5 shrink-0" />
+                {notes.trim().length} of {NOTE_MAX} characters. Shorten your note to add to cart.
+              </span>
+            )}
           </label>
           <div className="flex items-center justify-between pt-1">
             <QtyStepper value={qty} onChange={setQty} />
             <span className="text-[17px] leading-[22px] font-bold">{money(product.price * qty)}</span>
           </div>
-          <PrimaryButton type="submit">Add to Cart</PrimaryButton>
+          {tooLong ? <LockedButton>Add to Cart</LockedButton> : <PrimaryButton type="submit">Add to Cart</PrimaryButton>}
         </form>
       </div>
     </div>

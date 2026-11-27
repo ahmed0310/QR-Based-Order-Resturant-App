@@ -29,6 +29,7 @@ import Orders from './pages/customer/Orders';
 import OrderDetail from './pages/customer/OrderDetail';
 import Feedback from './pages/customer/Feedback';
 import Ludo from './pages/customer/Ludo';
+import ScanTable from './pages/customer/ScanTable';
 
 function App() {
   return (
@@ -45,6 +46,9 @@ function App() {
         <Route path="/menu/:shopId" element={<PublicMenu />} />
         <Route path="/order/:shopId" element={<PublicOrder />} />
         
+        {/* In-app QR scanner / table-code entry */}
+        <Route path="/scan" element={<ScanTable />} />
+
         {/* Customer Panel – opened by scanning a table's QR code */}
         <Route path="/table/:qrCode" element={<CustomerLayout />}>
           <Route index element={<Welcome />} />

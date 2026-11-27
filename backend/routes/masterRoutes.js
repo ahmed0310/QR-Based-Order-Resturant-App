@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import express from "express";
 import { 
   createShop, 
@@ -12,6 +13,12 @@ import { getFeedbackSummary, getBranchFeedback, getSales } from "../controllers/
 import { protect, isMasterAdmin } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+/* Malformed ids → 404 instead of a Mongoose CastError (500) */
+const validId = (label) => (req, res, next, value) =>
+  mongoose.isValidObjectId(value) ? next() : res.status(404).json({ msg: `${label} not found` });
+router.param("shopId", validId("Shop"));
+
 
 /* Create Shop */
 router.post("/create-shop",protect,isMasterAdmin,createShop);

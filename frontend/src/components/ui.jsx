@@ -5,7 +5,7 @@
  * with the Master (navy) or Shop (teal) theme depending on the portal wrapper class.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Loader2, Search, Star } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, ChevronDown, Loader2, Search, Star, X } from 'lucide-react';
 import { cx } from '../utils/format';
 
 
@@ -66,29 +66,50 @@ export const Field = ({ label, required, helper, error, children, className }) =
     )}
     {children}
     {error ? (
-      <span className="text-xs text-bad">{error}</span>
+      <span className="flex items-center gap-1.5 text-xs text-bad" role="alert">
+        <AlertCircle className="size-3.5 shrink-0" />
+        {error}
+      </span>
     ) : (
       helper && <span className="text-xs text-ink-2">{helper}</span>
     )}
   </div>
 );
 
+const fieldError = 'border-bad ring-2 ring-bad/15 focus:border-bad focus:ring-bad/20';
+
 export const Input = ({ label, required, helper, error, className, inputClassName, ...props }) => (
   <Field label={label} required={required} helper={helper} error={error} className={className}>
-    <input required={required} className={cx(fieldBase, 'h-11', inputClassName)} {...props} />
+    <input
+      required={required}
+      aria-invalid={error ? true : undefined}
+      className={cx(fieldBase, 'h-11', error && fieldError, inputClassName)}
+      {...props}
+    />
   </Field>
 );
 
-export const TextArea = ({ label, required, helper, className, rows = 3, ...props }) => (
-  <Field label={label} required={required} helper={helper} className={className}>
-    <textarea required={required} rows={rows} className={cx(fieldBase, 'py-3 resize-none min-h-[62px]')} {...props} />
+export const TextArea = ({ label, required, helper, error, className, rows = 3, ...props }) => (
+  <Field label={label} required={required} helper={helper} error={error} className={className}>
+    <textarea
+      required={required}
+      rows={rows}
+      aria-invalid={error ? true : undefined}
+      className={cx(fieldBase, 'py-3 resize-none min-h-[62px]', error && fieldError)}
+      {...props}
+    />
   </Field>
 );
 
-export const Select = ({ label, required, className, children, ...props }) => (
-  <Field label={label} required={required} className={className}>
+export const Select = ({ label, required, error, className, children, ...props }) => (
+  <Field label={label} required={required} error={error} className={className}>
     <div className="relative">
-      <select required={required} className={cx(fieldBase, 'h-11 appearance-none pr-10 cursor-pointer')} {...props}>
+      <select
+        required={required}
+        aria-invalid={error ? true : undefined}
+        className={cx(fieldBase, 'h-11 appearance-none pr-10 cursor-pointer', error && fieldError)}
+        {...props}
+      >
         {children}
       </select>
       <ChevronDown className="size-4 text-ink-2 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -343,23 +364,77 @@ export const Dialog = ({
 };
 
 /* ---------------- Inline alert ---------------- */
-export const Alert = ({ tone = 'danger', children, onClose }) =>
-  children ? (
+const ALERT_TONES = {
+  danger: 'bg-bad-tint/60 border-bad/25 text-bad',
+  success: 'bg-ok-tint border-ok/25 text-ok',
+  warning: 'bg-warn-tint border-warn/30 text-warn',
+  info: 'bg-info-tint border-info/25 text-info',
+};
+
+export const Alert = ({ tone = 'danger', title, children, onClose, action, icon: Icon = tone === 'success' ? CheckCircle2 : AlertCircle }) =>
+  children || title ? (
     <div
-      role="alert"
-      className={cx(
-        'flex items-start justify-between gap-3 px-4 py-3 rounded-[10px] text-sm animate-slideDown',
-        tone === 'danger' ? 'bg-bad-tint text-bad' : 'bg-ok-tint text-ok'
-      )}
+      role={tone === 'danger' ? 'alert' : 'status'}
+      className={cx('flex items-start gap-3 px-4 py-3 rounded-[10px] border text-sm animate-slideDown', ALERT_TONES[tone])}
     >
-      <span>{children}</span>
+      <Icon className="size-[18px] shrink-0 mt-px" />
+      <div className="flex-1 min-w-0">
+        {title && <p className="font-semibold">{title}</p>}
+        {children && <div className={cx(title && 'text-ink-2 text-[13px] mt-0.5')}>{children}</div>}
+      </div>
+      {action}
       {onClose && (
-        <button type="button" onClick={onClose} className="font-semibold cursor-pointer" aria-label="Dismiss">
-          ×
+        <button type="button" onClick={onClose} className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer" aria-label="Dismiss">
+          <X className="size-4" />
         </button>
       )}
     </div>
   ) : null;
+
+/* ---------------- Notice (Figma top-right toast with Undo / Retry) ---------------- */
+export const Notice = ({ notice, onClose }) => {
+  useEffect(() => {
+    if (!notice || notice.sticky) return undefined;
+    const t = setTimeout(onClose, notice.duration || 6000);
+    return () => clearTimeout(t);
+  }, [notice, onClose]);
+
+  if (!notice) return null;
+  const danger = notice.tone === 'danger';
+  const Icon = danger ? AlertCircle : CheckCircle2;
+  return (
+    <div
+      key={notice.id}
+      role={danger ? 'alert' : 'status'}
+      className={cx(
+        'fixed top-5 right-5 z-[70] w-[calc(100%-40px)] max-w-[360px] bg-surface rounded-xl border shadow-xl p-4 flex gap-3 animate-slideDown font-inter',
+        danger ? 'border-bad/30' : 'border-line'
+      )}
+    >
+      <Icon className={cx('size-5 shrink-0 mt-px', danger ? 'text-bad' : 'text-ok')} />
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-ink">{notice.title}</p>
+        {notice.description && <p className="text-xs text-ink-2 mt-0.5">{notice.description}</p>}
+        {notice.action && (
+          <button
+            type="button"
+            onClick={() => {
+              notice.action.onClick();
+              onClose();
+            }}
+            className="mt-1.5 text-[13px] font-semibold text-brand hover:underline cursor-pointer"
+          >
+            {notice.action.label}
+          </button>
+        )}
+      </div>
+      <button type="button" onClick={onClose} aria-label="Dismiss" className="self-start text-ink-2 hover:text-ink cursor-pointer">
+        <X className="size-4" />
+      </button>
+    </div>
+  );
+};
+
 
 /* ---------------- Toast ---------------- */
 export const Toast = ({ message, icon: Icon = Check }) =>
@@ -402,5 +477,24 @@ export const Spinner = ({ label = 'Loading…' }) => (
   <div className="flex items-center justify-center gap-3 py-16 text-ink-2 text-sm">
     <Loader2 className="size-5 animate-spin text-brand" />
     {label}
+  </div>
+);
+
+/* Placeholder rows while a table loads (Figma "Loading" states) */
+export const SkeletonRows = ({ rows = 5, label }) => (
+  <div className="p-5 flex flex-col gap-3" role="status" aria-label={label || 'Loading'}>
+    {label && (
+      <p className="flex items-center gap-2 text-[13px] text-ink-2 mb-1">
+        <Loader2 className="size-4 animate-spin text-brand" />
+        {label}
+      </p>
+    )}
+    {Array.from({ length: rows }, (_, i) => (
+      <div key={i} className="grid grid-cols-[1.2fr_1fr_1.4fr_0.6fr_0.8fr] gap-6 py-2">
+        {[0, 1, 2, 3, 4].map((c) => (
+          <span key={c} className="h-3.5 rounded bg-subtle animate-pulse" />
+        ))}
+      </div>
+    ))}
   </div>
 );

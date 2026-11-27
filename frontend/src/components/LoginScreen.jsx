@@ -4,6 +4,7 @@ import { QrCode } from 'lucide-react';
 import { apiUrl } from '../utils/api';
 import { Alert, Button, Checkbox, Input } from './ui';
 import { cx } from '../utils/format';
+import { touchActivity } from '../utils/session';
 
 const CONFIG = {
   master: {
@@ -44,15 +45,38 @@ const LoginScreen = ({ portal }) => {
     password: '',
   });
   const [remember, setRemember] = useState(Boolean(localStorage.getItem(rememberKey)));
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null); // { title, body, field }
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (error?.field === e.target.name) setError((err) => ({ ...err, field: null }));
+  };
+
+  const describeError = (status, data) => {
+    switch (data.code) {
+      case 'INVALID_CREDENTIALS':
+        return {
+          title: 'Email or password is incorrect.',
+          body:
+            data.attemptsLeft !== undefined
+              ? `Check your details and try again. ${data.attemptsLeft} attempt${data.attemptsLeft === 1 ? '' : 's'} left before a ${data.lockMinutes}-minute lock.`
+              : 'Check your details and try again.',
+          field: data.field === 'password' ? 'password' : null,
+        };
+      case 'ACCOUNT_LOCKED':
+        return { title: 'Account temporarily locked', body: data.msg };
+      case 'SHOP_BLOCKED':
+        return { title: 'This shop is blocked.', body: data.msg };
+      default:
+        return { title: status >= 500 ? 'Something went wrong on our side' : 'Login failed', body: data.msg || 'Please try again.' };
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError(null);
     setInfo('');
     setLoading(true);
     try {
@@ -61,20 +85,25 @@ const LoginScreen = ({ portal }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.msg || 'Login failed');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(describeError(response.status, data));
+        return;
+      }
 
       localStorage.setItem('token', data.token);
       localStorage.setItem('role', data.role);
       localStorage.setItem('userName', data.name);
+      localStorage.setItem('userEmail', formData.email.trim().toLowerCase());
       if (portal === 'shop') localStorage.setItem('shopId', data.shopId);
+      touchActivity();
 
       if (remember) localStorage.setItem(rememberKey, formData.email);
       else localStorage.removeItem(rememberKey);
 
       navigate(cfg.home);
-    } catch (err) {
-      setError(err.message === 'Failed to fetch' ? 'Cannot reach the server. Please try again.' : err.message);
+    } catch {
+      setError({ title: 'Cannot reach the server', body: 'Check your connection and try again.' });
     } finally {
       setLoading(false);
     }
@@ -123,7 +152,9 @@ const LoginScreen = ({ portal }) => {
             <p className="text-sm text-ink-2 mt-1.5">Log in to your {cfg.portalName} account</p>
           </div>
 
-          <Alert onClose={() => setError('')}>{error}</Alert>
+          <Alert title={error?.title} onClose={() => setError(null)}>
+            {error?.body}
+          </Alert>
           <Alert tone="success" onClose={() => setInfo('')}>{info}</Alert>
 
           <Input
@@ -147,6 +178,7 @@ const LoginScreen = ({ portal }) => {
             placeholder="••••••••"
             required
             autoFocus={Boolean(formData.email)}
+            error={error?.field === 'password' ? 'Password is incorrect.' : undefined}
           />
 
           <div className="flex items-center justify-between">

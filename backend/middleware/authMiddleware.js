@@ -1,48 +1,54 @@
 import jwt from "jsonwebtoken";
 import Admin from "../models/Admin.js";
 import ShopAdmin from "../models/ShopAdmin.js";
+import Shop from "../models/Shop.js";
 
 /* =========================
    Verify JWT (Common)
 ========================= */
 export const protect = async (req, res, next) => {
-  let token;
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Bearer ")) {
+    return res.status(401).json({ code: "NO_TOKEN", msg: "No token, access denied" });
+  }
 
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith("Bearer")
-  ) {
-    try {
-      token = req.headers.authorization.split(" ")[1];
+  let user;
+  let role;
+  try {
+    const decoded = jwt.verify(header.slice(7), process.env.JWT_SECRET);
 
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // Try Admin, then ShopAdmin
+    user = await Admin.findById(decoded.id).select("-password");
+    role = "master";
+    if (!user) {
+      user = await ShopAdmin.findById(decoded.id).select("-password");
+      role = "shop";
+    }
+  } catch {
+    return res.status(401).json({ code: "SESSION_EXPIRED", msg: "Your session has expired. Please log in again." });
+  }
 
-      // Try Admin
-      let user = await Admin.findById(decoded.id).select("-password");
-      let role = "master";
+  if (!user) {
+    return res.status(401).json({ code: "SESSION_EXPIRED", msg: "Your session has expired. Please log in again." });
+  }
 
-      // If not Admin, try ShopAdmin
-      if (!user) {
-        user = await ShopAdmin.findById(decoded.id).select("-password");
-        role = "shop";
-      }
-
-      if (!user) {
-        return res.status(401).json({ msg: "User not found" });
-      }
-
-      req.user = user;
-      req.user.role = role;
-
-      next();
-    } catch (error) {
-      return res.status(401).json({ msg: "Token invalid" });
+  // A blocked shop (or disabled admin) loses access immediately, not just at next login
+  if (role === "shop") {
+    if (!user.isActive) {
+      return res.status(403).json({ code: "ACCOUNT_DISABLED", msg: "This account has been disabled." });
+    }
+    const shop = await Shop.findById(user.shopId).select("status name");
+    if (!shop || shop.status !== "active") {
+      return res.status(403).json({
+        code: "SHOP_BLOCKED",
+        msg: shop ? `${shop.name} has been blocked by the Master Admin.` : "This shop no longer exists.",
+      });
     }
   }
 
-  if (!token) {
-    return res.status(401).json({ msg: "No token, access denied" });
-  }
+  req.user = user;
+  req.user.role = role;
+  next();
 };
 
 /* =========================

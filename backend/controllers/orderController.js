@@ -193,7 +193,8 @@ export const getDashboardStats = async (req, res) => {
       createdAt: { $gte: today, $lt: tomorrow },
     });
 
-    const todayRevenue = todayOrders.reduce((sum, order) => sum + order.totalAmount, 0);
+    const notCancelled = (order) => order.status !== "cancelled";
+    const todayRevenue = todayOrders.filter(notCancelled).reduce((sum, order) => sum + order.totalAmount, 0);
     const pendingOrders = todayOrders.filter(order => order.status === 'pending').length;
 
     // Weekly revenue
@@ -202,7 +203,7 @@ export const getDashboardStats = async (req, res) => {
       createdAt: { $gte: weekStart },
     });
 
-    const weeklyRevenue = weekOrders.reduce((sum, order) => sum + order.totalAmount, 0);
+    const weeklyRevenue = weekOrders.filter(notCancelled).reduce((sum, order) => sum + order.totalAmount, 0);
 
     // Total orders
     const totalOrders = await Order.countDocuments({ shopId });

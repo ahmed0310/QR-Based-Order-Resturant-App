@@ -15,6 +15,7 @@ import Feedback from "../models/Feedback.js";
 export const TAX_RATE = 0.05;
 const WAITER_COOLDOWN_MS = 60 * 1000;
 const MAX_QTY = 50;
+export const ITEM_NOTE_MAX = 150; // Figma C-04: "162 of 150 characters"
 const FEEDBACK_TAGS = ["Taste", "Presentation", "Speed", "Friendly staff", "Value for money"];
 
 const loadTable = async (qrCode) => {
@@ -63,7 +64,7 @@ export const getTableSession = async (req, res) => {
     if (trendingIds.length === 0) trendingIds = menu.slice(0, 4).map((p) => String(p._id));
 
     res.json({
-      table: { _id: table._id, name: table.name, tableNumber: table.tableNumber, qrCode: table.qrCode },
+      table: { _id: table._id, name: table.name, tableNumber: table.tableNumber, qrCode: table.qrCode, shortCode: table.shortCode },
       shop: {
         _id: shop._id,
         name: shop.name,
@@ -78,6 +79,21 @@ export const getTableSession = async (req, res) => {
     });
   } catch (error) {
     console.error("Table Session Error:", error);
+    res.status(500).json({ msg: "Server Error" });
+  }
+};
+
+/* GET /api/customer/code/:code  → the table's QR id, for customers who type
+   the 6-character code printed under the QR instead of scanning it. */
+export const findTableByCode = async (req, res) => {
+  try {
+    const code = String(req.params.code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length !== 6) return res.status(400).json({ msg: "Table codes have 6 characters." });
+    const table = await Table.findOne({ shortCode: code }).select("qrCode");
+    if (!table) return res.status(404).json({ msg: "No table has this code. Check the code printed under the QR." });
+    res.json({ qrCode: table.qrCode });
+  } catch (error) {
+    console.error("Find Table By Code Error:", error);
     res.status(500).json({ msg: "Server Error" });
   }
 };
@@ -138,7 +154,7 @@ export const placeOrder = async (req, res) => {
         price: product.price,
         quantity,
         isVeg: product.isVeg,
-        notes: typeof item.notes === "string" ? item.notes.trim().slice(0, 200) || undefined : undefined,
+        notes: typeof item.notes === "string" ? item.notes.trim().slice(0, ITEM_NOTE_MAX) || undefined : undefined,
       });
     }
 

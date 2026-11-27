@@ -21,6 +21,17 @@ const adminSchema = new mongoose.Schema(
       required: true,
       minlength: 6,
     },
+
+    /* Brute-force protection: failed logins in a row, and lock expiry */
+    failedLogins: {
+      type: Number,
+      default: 0,
+    },
+
+    lockUntil: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

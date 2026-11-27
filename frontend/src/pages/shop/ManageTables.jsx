@@ -175,8 +175,8 @@ const ManageTables = () => {
                       </Badge>
                     </td>
                     <td className="px-5 py-4">
-                      <code className="text-[11px] text-ink-2 bg-subtle px-2 py-1 rounded" title={t.qrCode}>
-                        {t.qrCode?.slice(0, 8)}…
+                      <code className="text-[12px] font-semibold tracking-[2px] text-ink bg-subtle px-2 py-1 rounded" title={`QR Code ID: ${t.qrCode}`}>
+                        {t.shortCode || `${t.qrCode?.slice(0, 8)}…`}
                       </code>
                     </td>
                     <td className="px-5 py-4">
@@ -214,8 +214,8 @@ const ManageTables = () => {
         onClose={() => setToDelete(null)}
         icon={Trash2}
         tone="danger"
-        title="Delete this table?"
-        description={`"${toDelete?.name}" and its QR code will stop working. This cannot be undone.`}
+        title={`Delete ${toDelete?.name} (#${toDelete?.tableNumber})?`}
+        description={`Its QR code will stop working. Customers who scan it will see “Table not found”.`}
         cancelLabel="Cancel"
         confirmLabel="Delete Table"
         confirmVariant="danger"

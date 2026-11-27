@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import express from "express";
 import { 
   createQrOrder, 
@@ -9,6 +10,12 @@ import {
 import { protect, isShopAdmin } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+/* Malformed ids → 404 instead of a Mongoose CastError (500) */
+const validId = (label) => (req, res, next, value) =>
+  mongoose.isValidObjectId(value) ? next() : res.status(404).json({ msg: `${label} not found` });
+router.param("orderId", validId("Order"));
+
 
 /* Public QR Order */
 router.post("/qr", createQrOrder);

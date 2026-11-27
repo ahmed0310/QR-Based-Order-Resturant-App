@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import express from "express";
 
 import {
@@ -24,6 +25,13 @@ import {
 } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+/* Malformed ids → 404 instead of a Mongoose CastError (500) */
+const validId = (label) => (req, res, next, value) =>
+  mongoose.isValidObjectId(value) ? next() : res.status(404).json({ msg: `${label} not found` });
+router.param("id", validId("Item"));
+router.param("shopId", validId("Shop"));
+
 
 /* Shop Profile Routes */
 router.get("/profile", protect, isShopAdmin, getShopProfile);

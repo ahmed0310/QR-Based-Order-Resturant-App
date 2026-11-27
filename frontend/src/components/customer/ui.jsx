@@ -1,6 +1,7 @@
 /* Customer panel building blocks – Figma "Customer Panel › Components". */
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Check, ClipboardList, Lock, Minus, Plus, ShoppingBag, Star, UtensilsCrossed } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { AlertCircle, Check, CheckCircle2, ClipboardList, Lock, Minus, Plus, ShoppingBag, Star, UtensilsCrossed, WifiOff } from 'lucide-react';
 import { cx } from '../../utils/format';
 import { initials, money, statusOf } from '../../customer/helpers';
 import { useCustomer } from '../../customer/context';
@@ -285,6 +286,7 @@ export const CenterState = ({ icon: Icon, tone = 'brand', title, children, actio
           'size-[84px] rounded-full flex items-center justify-center mb-2 border',
           tone === 'ok' && 'bg-[rgba(74,222,128,0.12)] border-[rgba(74,222,128,0.45)] text-c-ok',
           tone === 'brand' && 'bg-[rgba(247,147,30,0.14)] border-[rgba(247,147,30,0.45)] text-c-primary',
+          tone === 'danger' && 'bg-[rgba(248,113,113,0.12)] border-[rgba(248,113,113,0.45)] text-[#f87171]',
           tone === 'plain' && 'border-transparent text-c-light size-12 mb-0'
         )}
       >
@@ -315,3 +317,105 @@ export const ErrorNote = ({ children, onRetry }) =>
       )}
     </div>
   ) : null;
+
+/* Locked button (Figma "Button Disabled"): looks disabled, but a tap still
+   explains why – used where validation has to be shown. */
+export const LockedButton = ({ children, onClick, type = 'button' }) => (
+  <button type={type} onClick={onClick} aria-disabled="true" className={cx(btnBase, 'bg-white/5 border border-c-line text-c-grey')}>
+    <Lock className="size-4" strokeWidth={2} />
+    {children}
+  </button>
+);
+
+/* ---------- Overlays ---------- */
+/** Figma "Overlay – Remove Item / Confirm Order / Leave Game" dialogs. */
+export const ConfirmDialog = ({ open, icon: Icon, danger, title, children, cancelLabel, confirmLabel, onCancel, onConfirm }) => {
+  const cancelRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    cancelRef.current?.focus();
+    const onKey = (e) => e.key === 'Escape' && onCancel();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onCancel]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-6">
+      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-black/70 animate-fadeIn cursor-default" onClick={onCancel} />
+      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" className="relative w-full max-w-[342px] bg-c-surface border border-c-line rounded-3xl p-6 c-card-shadow animate-scaleIn">
+        {Icon && (
+          <span className={cx('size-12 rounded-full flex items-center justify-center mb-4', danger ? 'bg-[rgba(248,113,113,0.14)] text-[#f87171]' : 'bg-[rgba(247,147,30,0.14)] text-c-primary')}>
+            <Icon className="size-[22px]" strokeWidth={1.75} />
+          </span>
+        )}
+        <h2 id="confirm-title" className="font-display font-bold text-[22px] leading-7 text-white">
+          {title}
+        </h2>
+        {children && <p className="text-[15px] leading-[21px] text-c-grey mt-2">{children}</p>}
+        <div className="flex gap-3 mt-5">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onCancel}
+            className={cx(btnBase, 'flex-1 border border-c-primary bg-[rgba(247,147,30,0.08)] text-c-primary hover:bg-[rgba(247,147,30,0.14)]')}
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className={cx(btnBase, 'flex-1', danger ? 'bg-[#c62828] text-white hover:bg-[#b71c1c]' : 'c-gradient c-glow text-c-bg')}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/** Figma snackbar ("Item added / removed" with Undo, "Order wasn’t sent" with Retry). */
+export const Snackbar = ({ snack, onClose, raised = true }) => {
+  useEffect(() => {
+    if (!snack || snack.sticky) return undefined;
+    const t = setTimeout(onClose, snack.duration || 4000);
+    return () => clearTimeout(t);
+  }, [snack, onClose]);
+  if (!snack) return null;
+  const error = snack.tone === 'error';
+  const Icon = error ? AlertCircle : CheckCircle2;
+  return (
+    <div
+      key={snack.id}
+      role={error ? 'alert' : 'status'}
+      className={cx(
+        'fixed z-40 left-1/2 -translate-x-1/2 w-[calc(100%-48px)] max-w-[342px] rounded-2xl bg-c-surface px-4 py-3 flex items-center gap-3 c-card-shadow animate-slideUp border',
+        error ? 'border-[rgba(248,113,113,0.5)]' : 'border-[rgba(74,222,128,0.45)]'
+      )}
+      style={{ bottom: raised ? 'calc(100px + env(safe-area-inset-bottom, 0px))' : 24 }}
+    >
+      <Icon className={cx('size-5 shrink-0', error ? 'text-[#f87171]' : 'text-c-ok')} strokeWidth={2} />
+      <p className="flex-1 text-[14px] leading-[18px] text-white">{snack.text}</p>
+      {snack.action && (
+        <button
+          type="button"
+          onClick={() => {
+            snack.action.onClick();
+            onClose();
+          }}
+          className="text-[15px] font-semibold text-c-primary cursor-pointer shrink-0 hover:brightness-110"
+        >
+          {snack.action.label}
+        </button>
+      )}
+    </div>
+  );
+};
+
+/** Figma C-03 "Home – Offline" banner. */
+export const OfflineBanner = ({ children = 'You’re offline. Showing the last saved menu — you can add to cart and order when you reconnect.' }) => (
+  <div role="status" className="mx-6 rounded-2xl border border-[rgba(247,147,30,0.55)] bg-[#3a2a12] px-4 py-3 flex items-start gap-3 text-[14px] leading-[18px] text-white">
+    <WifiOff className="size-5 text-c-primary shrink-0 mt-px" strokeWidth={1.75} />
+    <span>{children}</span>
+  </div>
+);

@@ -1,6 +1,7 @@
 import express from "express";
 import {
   getTableSession,
+  findTableByCode,
   callWaiter,
   placeOrder,
   trackOrder,
@@ -11,6 +12,7 @@ const router = express.Router();
 
 /* Public customer (QR table) routes */
 router.get("/table/:qrCode", getTableSession);
+router.get("/code/:code", findTableByCode);
 router.post("/table/:qrCode/call-waiter", callWaiter);
 router.post("/table/:qrCode/orders", placeOrder);
 router.get("/orders/:orderId", trackOrder);

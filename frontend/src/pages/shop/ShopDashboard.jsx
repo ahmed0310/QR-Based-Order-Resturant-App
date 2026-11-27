@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Banknote, BellRing, Check, ChevronDown, ClipboardList, Download, Filter, Pencil, Receipt, RefreshCw, TrendingUp } from 'lucide-react';
+import { Banknote, Bell, BellOff, BellRing, Check, CheckCircle2, ChevronDown, Circle, ClipboardList, Download, Filter, Pencil, Plus, Receipt, RefreshCw, TrendingUp, WifiOff } from 'lucide-react';
 import { apiUrl } from '../../utils/api';
-import { Alert, Badge, Button, Card, Dropdown, EmptyState, Spinner, StatCard, Toast } from '../../components/ui';
-import { authHeaders, formatDate, formatPKR, formatTime } from '../../utils/format';
+import { Alert, Badge, Button, Card, Dialog, Dropdown, EmptyState, Spinner, StatCard, Toast } from '../../components/ui';
+import { authHeaders, cx, formatDate, formatPKR, formatTime } from '../../utils/format';
 
 const ORDER_STATUS = {
   pending: { label: 'Pending', tone: 'warning' },
@@ -40,34 +40,118 @@ const ShopDashboard = () => {
   const [showFilter, setShowFilter] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
 
+  const [profile, setProfile] = useState(null);
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [lastSync, setLastSync] = useState(null);
+  const [notifyPermission, setNotifyPermission] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  const [showHowTo, setShowHowTo] = useState(false);
+  const shopId = localStorage.getItem('shopId');
+  const onboardingKey = `onboarding:dismissed:${shopId}`;
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => Boolean(localStorage.getItem(onboardingKey)));
+  const seenOrders = useRef(null); // ids already shown, to detect new orders
+
+  /* New-order alert: system notification (when allowed) + a short chime */
+  const alertNewOrders = useCallback((fresh) => {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        const ctx = new Ctx();
+        [0, 0.18].forEach((t, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.frequency.value = i ? 1046 : 784;
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+          gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.25);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(ctx.currentTime + t);
+          osc.stop(ctx.currentTime + t + 0.3);
+        });
+        setTimeout(() => ctx.close(), 1000);
+      }
+    } catch {
+      /* audio blocked until the user interacts – fine */
+    }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const first = fresh[0];
+      new Notification(fresh.length > 1 ? `${fresh.length} new orders` : 'New order', {
+        body: first.tableNo ? `Table ${first.tableNo} · ${formatPKR(first.totalAmount)}` : formatPKR(first.totalAmount),
+        tag: 'qr-new-order',
+      });
+    }
+  }, []);
+
   const fetchDashboardData = useCallback(async () => {
     try {
       const headers = authHeaders();
-      const [statsRes, ordersRes, menuRes, tablesRes] = await Promise.all([
+      const [statsRes, ordersRes, menuRes, tablesRes, profileRes] = await Promise.all([
         fetch(apiUrl('/api/order/dashboard-stats'), { headers }),
         fetch(apiUrl('/api/order/shop-orders'), { headers }),
         fetch(apiUrl('/api/shop/products'), { headers }),
         fetch(apiUrl('/api/shop/tables'), { headers }),
+        fetch(apiUrl('/api/shop/profile'), { headers }),
       ]);
       if (statsRes.ok) setStats(await statsRes.json());
-      if (ordersRes.ok) setOrders(await ordersRes.json());
+      if (ordersRes.ok) {
+        const list = await ordersRes.json();
+        const ids = new Set(list.map((o) => o._id));
+        if (seenOrders.current) {
+          const fresh = list.filter((o) => !seenOrders.current.has(o._id) && o.status === 'pending');
+          if (fresh.length) alertNewOrders(fresh);
+        }
+        seenOrders.current = ids;
+        setOrders(list);
+      }
       if (menuRes.ok) setMenuItems(await menuRes.json());
       if (tablesRes.ok) setTables(await tablesRes.json());
-      if (![statsRes, ordersRes, menuRes].every((r) => r.ok)) setError('Some dashboard data could not be loaded.');
+      if (profileRes.ok) setProfile(await profileRes.json());
+      setOnline(true);
+      setLastSync(new Date());
+      if ([401, 403].includes(statsRes.status)) return; // session dialog takes over
+      setError(![statsRes, ordersRes, menuRes].every((r) => r.ok) ? 'Some dashboard data could not be loaded.' : '');
     } catch {
-      setError('Failed to load dashboard data.');
+      // Network failure → offline banner (Figma S-02 Offline); keep the last data on screen
+      setOnline(false);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [alertNewOrders]);
 
   useEffect(() => {
     fetchDashboardData();
     // Keep new QR orders and waiter calls flowing in without a manual refresh
     const id = setInterval(fetchDashboardData, 15000);
-    return () => clearInterval(id);
+    const goOnline = () => fetchDashboardData();
+    const goOffline = () => setOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
   }, [fetchDashboardData]);
+
+  const enableAlerts = async () => {
+    if (typeof Notification === 'undefined') return;
+    const result = await Notification.requestPermission();
+    setNotifyPermission(result);
+    if (result === 'granted') flash('New-order alerts are on');
+  };
+
+  /* First use (Figma "Shop Admin First Use – Getting Started") */
+  const steps = [
+    { key: 'profile', title: 'Complete your shop profile', hint: 'Address and opening hours for customers.', done: Boolean(profile?.address && profile?.openingTime && profile?.closingTime), to: '/shop/profile', cta: 'Complete Profile' },
+    { key: 'menu', title: 'Add menu items', hint: 'At least one item so customers can order.', done: menuItems.length > 0, to: '/shop/menu', cta: 'Add Menu Items' },
+    { key: 'tables', title: 'Add tables and print QR codes', hint: 'One QR code per table.', done: tables.length > 0, to: '/shop/tables', cta: 'Add Tables' },
+  ];
+  const nextStep = steps.find((st) => !st.done);
+  const showOnboarding = !loading && profile && !onboardingDismissed && (menuItems.length === 0 || tables.length === 0) && nextStep;
+  const dismissOnboarding = () => {
+    localStorage.setItem(onboardingKey, '1');
+    setOnboardingDismissed(true);
+  };
 
   const waiterCalls = tables
     .filter((t) => t.waiterCalledAt)
@@ -91,6 +175,7 @@ const ShopDashboard = () => {
   };
 
   const updateOrderStatus = async (orderId, newStatus) => {
+    if (!online) return;
     setUpdatingId(orderId);
     try {
       const response = await fetch(apiUrl(`/api/order/${orderId}/status`), {
@@ -161,6 +246,50 @@ const ShopDashboard = () => {
 
       <Alert onClose={() => setError('')}>{error}</Alert>
 
+      {!online && (
+        <Alert
+          tone="warning"
+          icon={WifiOff}
+          title={`You’re offline — showing orders from ${lastSync ? formatTime(lastSync) : 'your last visit'}.`}
+          action={
+            <Button size="xs" variant="outline" icon={RefreshCw} loading={refreshing} onClick={() => { setRefreshing(true); fetchDashboardData(); }}>
+              Retry now
+            </Button>
+          }
+        >
+          New orders will appear automatically when the connection returns. Status changes are paused until then.
+        </Alert>
+      )}
+
+      {notifyPermission === 'denied' && (
+        <Alert
+          tone="info"
+          icon={BellOff}
+          title="Notifications are blocked, so you won’t hear new orders."
+          action={
+            <Button size="xs" variant="outline" onClick={() => setShowHowTo(true)}>
+              How to allow
+            </Button>
+          }
+        >
+          Click the lock icon in the browser’s address bar → Notifications → Allow, then refresh this page.
+        </Alert>
+      )}
+      {notifyPermission === 'default' && (
+        <Alert
+          tone="info"
+          icon={Bell}
+          title="Get an alert for every new order"
+          action={
+            <Button size="xs" icon={Bell} onClick={enableAlerts}>
+              Turn on alerts
+            </Button>
+          }
+        >
+          We’ll show a notification and play a chime when a table places an order.
+        </Alert>
+      )}
+
       {waiterCalls.length > 0 && (
         <Card className="p-4 border-brand/40 bg-brand-tint/40" role="alert">
           <div className="flex flex-wrap items-center gap-3">
@@ -188,7 +317,7 @@ const ShopDashboard = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <StatCard label="Revenue Today" value={formatPKR(stats.todayRevenue)} sub={formatDate(new Date())} icon={Banknote} tone="brand" loading={loading} />
-        <StatCard label="Today's Orders" value={stats.todayOrders} sub={`${stats.pendingOrders} orders pending`} icon={ClipboardList} tone="success" loading={loading} />
+        <StatCard label="Today's Orders" value={stats.todayOrders} sub={stats.todayOrders ? `${stats.pendingOrders} orders pending` : 'No orders yet'} icon={ClipboardList} tone="success" loading={loading} />
         <StatCard label="Weekly Revenue" value={formatPKR(stats.weeklyRevenue)} sub="Last 7 days" icon={TrendingUp} tone="info" loading={loading} />
       </div>
 
@@ -256,7 +385,7 @@ const ShopDashboard = () => {
                           <div className="relative w-[120px]">
                             <select
                               value={o.status}
-                              disabled={updatingId === o._id}
+                              disabled={updatingId === o._id || !online}
                               onChange={(e) => updateOrderStatus(o._id, e.target.value)}
                               aria-label={`Update status of order ${o.orderNumber}`}
                               className="w-full h-9 appearance-none bg-surface border border-line rounded-lg pl-3 pr-8 text-[13px] text-ink cursor-pointer outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 focus:ring-offset-0 disabled:opacity-50"
@@ -343,6 +472,45 @@ const ShopDashboard = () => {
       </div>
 
       <Toast message={toast} />
+
+      <Dialog
+        open={showHowTo}
+        onClose={() => setShowHowTo(false)}
+        icon={Bell}
+        tone="brand"
+        title="Allow notifications for this site"
+        description="1. Click the lock (or tune) icon left of the web address. 2. Find Notifications and choose Allow. 3. Refresh this page. On Safari: Settings → Websites → Notifications."
+        confirmLabel="Got it"
+      />
+
+      {showOnboarding && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#111827]/55 animate-fadeIn">
+          <div role="dialog" aria-modal="true" aria-labelledby="onboarding-title" className="w-full max-w-[520px] bg-surface rounded-2xl p-8 shadow-2xl animate-scaleIn">
+            <h2 id="onboarding-title" className="text-[22px] leading-8 font-semibold">Welcome to your Shop Portal</h2>
+            <p className="text-[15px] text-ink-2 mt-2">Three steps and your tables are ready for QR orders.</p>
+            <ol className="flex flex-col gap-4 mt-5">
+              {steps.map((st) => (
+                <li
+                  key={st.key}
+                  className={cx('flex items-start gap-3 rounded-xl border px-4 py-3', st.done ? 'bg-ok-tint/50 border-ok/30' : 'bg-subtle/60 border-line')}
+                >
+                  {st.done ? <CheckCircle2 className="size-5 text-ok mt-0.5 shrink-0" /> : <Circle className="size-5 text-ink-2 mt-0.5 shrink-0" />}
+                  <div>
+                    <p className="text-[15px] font-semibold">{st.title}</p>
+                    <p className={cx('text-[13px]', st.done ? 'text-ok' : 'text-ink-2')}>{st.done ? 'Done' : st.hint}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Button className="mt-6" icon={Plus} onClick={() => navigate(nextStep.to)} autoFocus>
+              {nextStep.cta}
+            </Button>
+            <button type="button" onClick={dismissOnboarding} className="block mt-4 text-[13px] font-semibold text-brand hover:underline cursor-pointer">
+              I’ll do this later
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

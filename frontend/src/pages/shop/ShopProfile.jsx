@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Save, Store } from 'lucide-react';
 import { apiUrl } from '../../utils/api';
-import { Alert, Button, Card, Dialog, Input, PageHeader, Spinner, TextArea } from '../../components/ui';
+import { Alert, Button, Card, Dialog, Input, Notice, PageHeader, Spinner, TextArea } from '../../components/ui';
+import { useNotice } from '../../components/useNotice';
 import { authHeaders } from '../../utils/format';
 
 const ShopProfile = () => {
@@ -47,24 +48,42 @@ const ShopProfile = () => {
 
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const [notice, notify, closeNotice] = useNotice();
+
+  const save = async () => {
     setError('');
+    closeNotice();
     setSaving(true);
+    const failed = () =>
+      notify({
+        tone: 'danger',
+        sticky: true,
+        title: 'Couldn’t save changes',
+        description: 'The server didn’t respond. Your changes are kept — try again.',
+        action: { label: 'Retry', onClick: save },
+      });
     try {
       const response = await fetch(apiUrl('/api/shop/profile'), {
         method: 'PUT',
         headers: authHeaders(true),
         body: JSON.stringify(formData),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401 || response.status === 403) return; // handled by the session dialog
+      if (response.status >= 500) return failed();
       if (!response.ok) throw new Error(data.msg || 'Failed to update shop profile');
       setSaved(true);
     } catch (err) {
-      setError(err.message);
+      if (err instanceof TypeError) failed(); // network failure
+      else setError(err.message);
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    save();
   };
 
   return (
@@ -111,6 +130,7 @@ const ShopProfile = () => {
         )}
       </Card>
 
+      <Notice notice={notice} onClose={closeNotice} />
       <Dialog
         open={saved}
         onClose={() => setSaved(false)}

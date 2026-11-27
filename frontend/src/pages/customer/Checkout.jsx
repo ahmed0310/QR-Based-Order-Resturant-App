@@ -1,22 +1,29 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { ChefHat } from 'lucide-react';
+import { useSnack } from '../../customer/useSnack';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useCustomer } from '../../customer/context';
 import { api } from '../../customer/helpers';
-import { BottomNav, ErrorNote, OrderSummary, PageTitle, PrimaryButton, Screen } from '../../components/customer/ui';
+import { BottomNav, ConfirmDialog, OrderSummary, PageTitle, PrimaryButton, Screen, Snackbar } from '../../components/customer/ui';
+import { money } from '../../customer/helpers';
 
 /* Figma: Customer Panel › Checkout */
 const Checkout = () => {
-  const { base, qrCode, shop, tableLabel, cartLines, subtotal, tax, total, taxRate, clearCart, rememberOrder, reload } = useCustomer();
+  const { base, qrCode, shop, tableLabel, cartLines, cartCount, subtotal, tax, total, taxRate, clearCart, rememberOrder, reload } = useCustomer();
   const navigate = useNavigate();
   const [notes, setNotes] = useState('');
   const [placing, setPlacing] = useState(false);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [snack, showSnack, closeSnack] = useSnack();
+  const closeConfirm = useCallback(() => setConfirming(false), []);
 
   if (cartLines.length === 0 && !placing) return <Navigate to={`${base}/cart`} replace />;
 
   const placeOrder = async () => {
+    setConfirming(false);
     setPlacing(true);
-    setError('');
+    closeSnack();
     try {
       const res = await api(`/api/customer/table/${encodeURIComponent(qrCode)}/orders`, {
         method: 'POST',
@@ -29,8 +36,15 @@ const Checkout = () => {
       clearCart();
       navigate(`${base}/orders/${res.order._id}`, { replace: true, state: { justPlaced: true } });
     } catch (err) {
-      setError(err.message);
+      // Figma C-06 "Order Failed (Error)": the cart stays, Retry is one tap away
       setPlacing(false);
+      setFailed(true);
+      showSnack({
+        tone: 'error',
+        sticky: true,
+        text: err.status ? err.message : 'Your order wasn’t sent — no internet. Your cart is saved.',
+        action: { label: 'Retry', onClick: placeOrder },
+      });
       if (err.status === 400) reload(); // menu changed – refresh prices/availability
     }
   };
@@ -57,12 +71,23 @@ const Checkout = () => {
           />
         </label>
         <OrderSummary subtotal={subtotal} tax={tax} total={total} taxRate={taxRate} />
-        <ErrorNote>{error}</ErrorNote>
-        <PrimaryButton onClick={placeOrder} loading={placing}>
-          {placing ? 'Placing Order…' : 'Place Order'}
+        <PrimaryButton onClick={() => (failed ? placeOrder() : setConfirming(true))} loading={placing}>
+          {placing ? 'Placing order…' : failed ? 'Try Again' : 'Place Order'}
         </PrimaryButton>
         <p className="text-center text-[11px] leading-[14px] text-c-grey">Pay at the counter or to your waiter after your meal.</p>
       </div>
+      <ConfirmDialog
+        open={confirming}
+        icon={ChefHat}
+        title="Send order to the kitchen?"
+        cancelLabel="Review Order"
+        confirmLabel="Send Order"
+        onCancel={closeConfirm}
+        onConfirm={placeOrder}
+      >
+        {cartCount} item{cartCount === 1 ? '' : 's'} · Total {money(total)}. You pay your waiter after the meal. You can’t edit the order once the kitchen accepts it.
+      </ConfirmDialog>
+      <Snackbar snack={snack} onClose={closeSnack} />
       <BottomNav />
     </Screen>
   );

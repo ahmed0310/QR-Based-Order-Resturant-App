@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { CheckCircle2, LogOut, Menu, QrCode, X } from 'lucide-react';
 import { Dialog } from './ui';
+import SessionDialog from './SessionDialog';
+import { IDLE_LIMIT_MS, SESSION_EXPIRED, SHOP_BLOCKED, clearSession, idleFor, installSessionWatch, touchActivity } from '../utils/session';
 import { cx } from '../utils/format';
 
 /**
@@ -15,8 +17,56 @@ const AdminLayout = ({ portal, navItems, loginPath, roleLabel }) => {
   const userName = localStorage.getItem('userName') || roleLabel;
   const portalName = portal === 'master' ? 'Master Portal' : 'Shop Portal';
 
+  // null | { mode: 'expired' | 'blocked', message? }. Opening the portal after
+  // 30+ idle minutes starts in the expired state.
+  const [session, setSession] = useState(() =>
+    localStorage.getItem('token') && idleFor() > IDLE_LIMIT_MS ? { mode: 'expired' } : null
+  );
+  const sessionRef = useRef(session);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  /* Session watch: 401s, blocked shop, and 30 minutes of inactivity */
+  useEffect(() => {
+    installSessionWatch();
+    if (sessionRef.current) clearSession();
+    else touchActivity();
+
+    const expire = () => {
+      if (sessionRef.current) return;
+      sessionRef.current = { mode: 'expired' };
+      clearSession();
+      setSession({ mode: 'expired' });
+    };
+    const onBlocked = (e) => {
+      sessionRef.current = { mode: 'blocked' };
+      clearSession();
+      setSession({ mode: 'blocked', message: e.detail });
+    };
+    let last = 0;
+    const onActivity = () => {
+      if (sessionRef.current || Date.now() - last < 10000) return;
+      last = Date.now();
+      touchActivity();
+    };
+    const timer = setInterval(() => {
+      if (localStorage.getItem('token') && idleFor() > IDLE_LIMIT_MS) expire();
+    }, 30000);
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true }));
+    window.addEventListener(SESSION_EXPIRED, expire);
+    window.addEventListener(SHOP_BLOCKED, onBlocked);
+    return () => {
+      clearInterval(timer);
+      events.forEach((ev) => window.removeEventListener(ev, onActivity));
+      window.removeEventListener(SESSION_EXPIRED, expire);
+      window.removeEventListener(SHOP_BLOCKED, onBlocked);
+    };
+  }, []);
+
   const confirmLogout = () => {
-    ['token', 'role', 'userName', 'shopId'].forEach((k) => localStorage.removeItem(k));
+    clearSession();
     setLogoutStep('done');
   };
 
@@ -105,6 +155,21 @@ const AdminLayout = ({ portal, navItems, loginPath, roleLabel }) => {
         </div>
       </main>
 
+      {session && (
+        <SessionDialog
+          mode={session.mode}
+          blockedMessage={session.message}
+          portal={portal}
+          onLeave={() => {
+            setSession(null);
+            navigate(loginPath, { replace: true });
+          }}
+          onRestored={() => {
+            sessionRef.current = null;
+            setSession(null);
+          }}
+        />
+      )}
       <Dialog
         open={logoutStep === 'confirm'}
         onClose={() => setLogoutStep(null)}

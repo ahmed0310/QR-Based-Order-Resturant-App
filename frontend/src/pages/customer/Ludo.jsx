@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useReducer } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Star, Trophy } from 'lucide-react';
+import { ArrowLeft, LogOut, Star, Trophy } from 'lucide-react';
 import { useCustomer } from '../../customer/context';
 import { useTrackedOrders } from '../../customer/useTrackedOrders';
 import { minutesLeft, shortOrderId, statusOf, store } from '../../customer/helpers';
 import { FINISH, PLAYERS, SAFE, TRACK, chooseCpuMove, homeCount, movable, newGame, reducer, rollDice, tokenCenter } from '../../customer/ludo';
-import { PrimaryButton, StatusBadge } from '../../components/customer/ui';
+import { ConfirmDialog, PrimaryButton, StatusBadge } from '../../components/customer/ui';
 import { cx } from '../../utils/format';
 
 /* Figma: Customer Panel › Ludo */
@@ -189,6 +189,15 @@ const Ludo = () => {
   const order = orders[0];
   const exitTo = order ? `${base}/orders/${order._id}` : `${base}/orders`;
 
+  /* Figma C-09 "Leave Game Confirm": leaving mid-game discards it */
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const keepPlaying = useCallback(() => setConfirmLeave(false), []);
+  const requestLeave = () => (game.winner ? navigate(exitTo) : setConfirmLeave(true));
+  const leaveGame = () => {
+    store.set(saveKey, newGame());
+    navigate(exitTo);
+  };
+
   useEffect(() => {
     store.set(saveKey, game);
   }, [saveKey, game]);
@@ -230,7 +239,7 @@ const Ludo = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate(exitTo)}
+            onClick={requestLeave}
             aria-label="Back"
             className="size-9 rounded-full bg-c-surface border border-c-line flex items-center justify-center cursor-pointer hover:border-c-line-2"
           >
@@ -243,7 +252,7 @@ const Ludo = () => {
         </div>
         <button
           type="button"
-          onClick={() => navigate(exitTo)}
+          onClick={requestLeave}
           className="h-[34px] w-[72px] rounded-[17px] border border-c-line-2 text-c-light text-[14px] font-medium cursor-pointer hover:border-c-grey"
         >
           Leave
@@ -286,6 +295,19 @@ const Ludo = () => {
       <p className="text-center text-[12px] leading-[15px] text-c-grey">{game.log}</p>
 
       {order && <OrderStrip order={order} to={exitTo} />}
+
+      <ConfirmDialog
+        open={confirmLeave}
+        icon={LogOut}
+        danger
+        title="Leave the game?"
+        cancelLabel="Keep Playing"
+        confirmLabel="Leave Game"
+        onCancel={keepPlaying}
+        onConfirm={leaveGame}
+      >
+        Your game progress will be lost. Your order keeps cooking either way.
+      </ConfirmDialog>
     </main>
   );
 };

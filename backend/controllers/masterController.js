@@ -2,6 +2,8 @@ import Shop from "../models/Shop.js";
 import ShopAdmin from "../models/ShopAdmin.js";
 import Admin from "../models/Admin.js";
 import Order from "../models/Order.js";
+import Product from "../models/Product.js";
+import Table from "../models/Table.js";
 
 /* ================================
    Create Shop + Shop Admin
@@ -30,21 +32,32 @@ export const createShop = async (req, res) => {
             });
         }
 
-        // Check if email exists
-        const adminExists = await ShopAdmin.findOne({ email });
+        const errors = {};
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) errors.email = "Email must look like name@shop.com";
+        if (String(password).length < 6) errors.password = "Password must be at least 6 characters";
+        if (Object.keys(errors).length) {
+            return res.status(400).json({ msg: Object.values(errors)[0], errors });
+        }
 
-        if (adminExists) {
+        // Check if email exists (as an admin login or as another shop's contact)
+        const normalizedEmail = String(email).trim().toLowerCase();
+        const [adminExists, shopExists] = await Promise.all([
+            ShopAdmin.findOne({ email: normalizedEmail }),
+            Shop.findOne({ email: normalizedEmail }),
+        ]);
+
+        if (adminExists || shopExists) {
             return res
                 .status(400)
-                .json({ msg: "Email already registered" });
+                .json({ msg: "Email already registered", errors: { email: "This email is already registered" } });
         }
 
         /* Create Shop */
         const shop = await Shop.create({
-            name: shopName,
-            ownerName,
-            phone,
-            email,
+            name: String(shopName).trim(),
+            ownerName: String(ownerName).trim(),
+            phone: String(phone).trim(),
+            email: normalizedEmail,
             address,
             createdBy: req.user._id,
         });
@@ -56,13 +69,19 @@ export const createShop = async (req, res) => {
         await shop.save();
 
         /* Create Shop Admin */
-        const shopAdmin = await ShopAdmin.create({
-            name: ownerName,
-            email,
-            phone,
-            password, // auto hashed
-            shopId: shop._id,
-        });
+        let shopAdmin;
+        try {
+            shopAdmin = await ShopAdmin.create({
+                name: String(ownerName).trim(),
+                email: normalizedEmail,
+                phone: String(phone).trim(),
+                password, // auto hashed
+                shopId: shop._id,
+            });
+        } catch (err) {
+            await shop.deleteOne(); // don't leave a shop nobody can log in to
+            throw err;
+        }
 
         res.status(201).json({
             msg: "Shop Created Successfully ✅",
@@ -81,6 +100,9 @@ export const createShop = async (req, res) => {
         });
 
     } catch (error) {
+        if (error.code === 11000) {
+            return res.status(400).json({ msg: "Email already registered", errors: { email: "This email is already registered" } });
+        }
         console.error("Create Shop Error:", error);
         res.status(500).json({ msg: "Server Error" });
     }
@@ -154,8 +176,12 @@ export const createMasterAdmin = async (req, res) => {
             });
         }
 
+        if (String(password).length < 6) {
+            return res.status(400).json({ msg: "Password must be at least 6 characters" });
+        }
+
         // Check if admin already exists
-        const exists = await Admin.findOne({ email });
+        const exists = await Admin.findOne({ email: String(email).trim().toLowerCase() });
 
         if (exists) {
             return res.status(400).json({
@@ -192,12 +218,10 @@ export const createMasterAdmin = async (req, res) => {
 ================================ */
 export const getAllShops = async (req, res) => {
     try {
-        console.log('getAllShops called by user:', req.user?._id);
         const shops = await Shop.find()
             .populate('createdBy', 'name email')
             .sort({ createdAt: -1 });
 
-        console.log(`Found ${shops.length} shops`);
         res.json(shops);
     } catch (error) {
         console.error("Get All Shops Error:", error);
@@ -268,8 +292,13 @@ export const deleteShop = async (req, res) => {
             return res.status(404).json({ msg: "Shop not found" });
         }
 
-        // Delete associated shop admins
-        await ShopAdmin.deleteMany({ shopId });
+        // Delete associated admins, menu and tables. Orders and feedback are
+        // kept so Branch Sales history stays correct ("Deleted shop").
+        await Promise.all([
+            ShopAdmin.deleteMany({ shopId }),
+            Product.deleteMany({ shopId }),
+            Table.deleteMany({ shopId }),
+        ]);
 
         // Delete the shop
         await shop.deleteOne();

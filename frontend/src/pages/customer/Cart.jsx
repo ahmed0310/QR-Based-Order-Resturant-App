@@ -1,11 +1,24 @@
+import { useCallback, useState } from 'react';
 import { ShoppingBag, Trash2 } from 'lucide-react';
+import { useSnack } from '../../customer/useSnack';
 import { useCustomer } from '../../customer/context';
 import { dishImage, money } from '../../customer/helpers';
-import { BottomNav, CenterState, OrderSummary, PageTitle, PrimaryButton, QtyStepper, Screen } from '../../components/customer/ui';
+import { BottomNav, CenterState, ConfirmDialog, OrderSummary, PageTitle, PrimaryButton, QtyStepper, Screen, Snackbar } from '../../components/customer/ui';
 
 /* Figma: Customer Panel › Cart / Cart Empty */
 const Cart = () => {
   const { base, cartLines, setQty, removeLine, subtotal, tax, total, taxRate } = useCustomer();
+  const [toRemove, setToRemove] = useState(null);
+  const [snack, showSnack, closeSnack] = useSnack();
+  const cancelRemove = useCallback(() => setToRemove(null), []);
+
+  /* Figma C-05 "Remove Item Confirm" → "Item Removed (Undo)" */
+  const confirmRemove = () => {
+    const line = toRemove;
+    setToRemove(null);
+    const undo = removeLine(line.key);
+    showSnack({ text: `${line.product.name} removed from cart.`, action: { label: 'Undo', onClick: undo }, duration: 5000 });
+  };
 
   return (
     <Screen>
@@ -38,7 +51,7 @@ const Cart = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => removeLine(l.key)}
+                  onClick={() => setToRemove(l)}
                   aria-label={`Remove ${l.product.name}`}
                   className="absolute top-3 right-3.5 size-7 rounded-full flex items-center justify-center text-c-grey hover:text-[#f87171] hover:bg-white/5 cursor-pointer"
                 >
@@ -54,6 +67,19 @@ const Cart = () => {
           </PrimaryButton>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(toRemove)}
+        icon={Trash2}
+        danger
+        title={`Remove ${toRemove?.product.name}?`}
+        cancelLabel="Keep it"
+        confirmLabel="Remove"
+        onCancel={cancelRemove}
+        onConfirm={confirmRemove}
+      >
+        It will be taken out of your cart. You can add it again from the menu.
+      </ConfirmDialog>
+      <Snackbar snack={snack} onClose={closeSnack} />
       <BottomNav />
     </Screen>
   );

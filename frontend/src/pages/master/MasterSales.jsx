@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Receipt } from 'lucide-react';
 import { apiUrl } from '../../utils/api';
-import { Alert, Badge, Card, Dropdown, EmptyState, PageHeader, SearchInput, Spinner } from '../../components/ui';
+import { RotateCcw } from 'lucide-react';
+import { Alert, Badge, Button, Card, Dropdown, EmptyState, PageHeader, SearchInput, SkeletonRows } from '../../components/ui';
 import { authHeaders, formatDate, formatPKR, formatTime } from '../../utils/format';
 
 const PAGE = 10;
@@ -72,6 +73,17 @@ const MasterSales = () => {
   const rows = filtered.slice((page - 1) * PAGE, page * PAGE);
   const total = filtered.reduce((sum, s) => sum + s.totalAmount, 0);
 
+  const isFiltered = branch !== 'all' || range !== 'all' || Boolean(q);
+  const resetFilters = () => {
+    setBranch('all');
+    setRange('all');
+    setQuery('');
+    setPage(1);
+  };
+  const branchName = branch === 'all' ? 'any branch' : shops.find((s) => s._id === branch)?.name || 'this branch';
+  const currentRange = ranges.find((r) => r.value === range);
+  const rangeText = range === 'all' ? '' : range === 'today' ? 'today' : `for ${currentRange?.label.toLowerCase().startsWith('last') ? 'the ' + currentRange.label.toLowerCase() : currentRange?.label}`;
+
   const branchOptions = [{ value: 'all', label: 'All branches' }, ...shops.map((s) => ({ value: s._id, label: s.name }))];
 
   return (
@@ -99,9 +111,24 @@ const MasterSales = () => {
 
       <Card className="overflow-hidden">
         {loading ? (
-          <Spinner label="Loading sales…" />
+          <SkeletonRows label="Loading sales records…" rows={6} />
         ) : filtered.length === 0 ? (
-          <EmptyState icon={Receipt} title="No sales found" description="Try another branch, date range or order ID." />
+          <EmptyState
+            icon={Receipt}
+            title={q ? 'No orders match this ID' : range === 'all' ? 'No sales yet' : 'No sales in this date range'}
+            description={
+              q
+                ? `No order ID contains “${query.trim()}” for the selected filters.`
+                : `No orders match ${branchName} ${rangeText}. Try a wider date range or another branch.`
+            }
+            action={
+              isFiltered && (
+                <Button icon={RotateCcw} onClick={resetFilters}>
+                  Reset Filters
+                </Button>
+              )
+            }
+          />
         ) : (
           <>
             <div className="overflow-x-auto">

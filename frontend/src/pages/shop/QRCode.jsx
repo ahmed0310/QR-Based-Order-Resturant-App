@@ -32,8 +32,9 @@ const QRCode = () => {
     fetchTables();
   }, []);
 
-  // Customer entry point – matches the /table/:qrCode route in App.jsx
-  const getTableQrUrl = (table) => `${APP_BASE}/table/${table.qrCode}`;
+  // Customer entry point – matches the /table/:qrCode route in App.jsx.
+  // `?scan=1` marks a fresh scan, which starts a new 3-hour table session.
+  const getTableQrUrl = (table) => `${APP_BASE}/table/${table.qrCode}?scan=1`;
 
   const flash = (msg) => {
     setToast(msg);
@@ -73,6 +74,7 @@ const QRCode = () => {
           <p>${escapeHtml(table.name)}</p>
           <img src="${canvas.toDataURL('image/png')}" />
           <p>Scan to view the menu and order</p>
+          ${table.shortCode ? `<p style="margin-top:10px">Can’t scan? Enter code <strong style="color:#111827;letter-spacing:3px;font-size:18px">${escapeHtml(table.shortCode)}</strong></p>` : ''}
         </body>
       </html>
     `);
@@ -130,10 +132,13 @@ const QRCode = () => {
                 />
               </div>
 
-              <div className="bg-subtle rounded-[10px] px-3 py-2.5 mb-4">
-                <p className="text-[11px] text-ink-2">QR Code ID:</p>
-                <p className="text-[13px] font-mono truncate" title={table.qrCode}>
-                  {table.qrCode}
+              <div className="bg-subtle rounded-[10px] px-3 py-2.5 mb-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-ink-2">Table code (printed under the QR)</p>
+                  <p className="text-[15px] font-mono font-semibold tracking-[3px]">{table.shortCode || '—'}</p>
+                </div>
+                <p className="text-[11px] font-mono text-ink-3 truncate max-w-[110px]" title={`QR Code ID: ${table.qrCode}`}>
+                  {table.qrCode.slice(0, 8)}…
                 </p>
               </div>
 

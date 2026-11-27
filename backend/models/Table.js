@@ -1,5 +1,12 @@
 import mongoose from "mongoose";
+import crypto from "crypto";
 import { v4 as uuidv4 } from "uuid";
+
+/* 6-character code printed under each QR code so customers can type it in
+   when they can't scan (no ambiguous characters like 0/O or 1/I). */
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const generateShortCode = () =>
+    Array.from(crypto.randomBytes(6), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
 
 const tableSchema = new mongoose.Schema(
     {
@@ -43,6 +50,14 @@ const tableSchema = new mongoose.Schema(
             unique: true,
             default: () => uuidv4(),
         },
+
+        shortCode: {
+            type: String,
+            unique: true,
+            sparse: true,
+            uppercase: true,
+            default: generateShortCode,
+        },
     },
     {
         timestamps: true,
@@ -53,7 +68,6 @@ const tableSchema = new mongoose.Schema(
    Indexes
 ================================ */
 tableSchema.index({ shopId: 1 });
-tableSchema.index({ qrCode: 1 });
 tableSchema.index({ shopId: 1, tableNumber: 1 }, { unique: true });
 
 export default mongoose.model("Table", tableSchema);

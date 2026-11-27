@@ -17,15 +17,14 @@ const Orders = () => {
       ) : orders.length === 0 && !error ? (
         <CenterState
           icon={ClipboardList}
-          tone="plain"
           title="No orders yet"
           actions={
             <PrimaryButton to={`${base}/menu`} className="w-auto! self-center px-7">
-              View Menu
+              Browse Menu
             </PrimaryButton>
           }
         >
-          Orders you place from this table will appear here.
+          Orders you place from {tableLabel} will appear here so you can track them.
         </CenterState>
       ) : (
         <div className="flex flex-col gap-4">

@@ -1,34 +1,60 @@
+import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import Shop from "../models/Shop.js";
 import Table from "../models/Table.js";
+
+const CATEGORIES = Product.schema.path("category").enumValues;
+const PRODUCT_FIELDS = ["name", "price", "category", "description", "image", "isVeg", "allergens", "isAvailable"];
+
+/* Validates the editable product fields (Figma S-04 rules). Returns
+   { data } with cleaned values, or { errors: { field: message } }. */
+const cleanProduct = (body, { partial = false } = {}) => {
+  const data = {};
+  const errors = {};
+  for (const key of PRODUCT_FIELDS) {
+    if (body[key] !== undefined) data[key] = body[key];
+  }
+
+  if (!partial || data.name !== undefined) {
+    const name = typeof data.name === "string" ? data.name.trim() : "";
+    if (name.length < 2 || name.length > 40) errors.name = "Enter an item name (2–40 characters).";
+    else data.name = name;
+  }
+  if (!partial || data.price !== undefined) {
+    const price = Number(data.price);
+    if (!Number.isFinite(price) || price < 50 || price > 50000) errors.price = "Price must be between PKR 50 and PKR 50,000.";
+    else data.price = Math.round(price * 100) / 100;
+  }
+  if (!partial || data.category !== undefined) {
+    const category = typeof data.category === "string" ? data.category.trim().toLowerCase() : "";
+    if (!CATEGORIES.includes(category)) errors.category = "Choose a category.";
+    else data.category = category;
+  }
+  for (const key of ["description", "image", "allergens"]) {
+    if (data[key] !== undefined) data[key] = typeof data[key] === "string" ? data[key].trim() : "";
+  }
+  if (data.allergens && data.allergens.length > 120) errors.allergens = "Keep allergens under 120 characters.";
+  if (data.description && data.description.length > 300) errors.description = "Keep the description under 300 characters.";
+  for (const key of ["isVeg", "isAvailable"]) {
+    if (data[key] !== undefined) data[key] = Boolean(data[key]);
+  }
+
+  return Object.keys(errors).length ? { errors } : { data };
+};
+
+const validationFailed = (res, errors) =>
+  res.status(400).json({ msg: Object.values(errors)[0], errors });
 
 /* ================================
    Add Product (Shop Admin)
 ================================ */
 export const addProduct = async (req, res) => {
   try {
-    const {
-      name,
-      price,
-      category,
-      description,
-      image,
-      isVeg,
-    } = req.body;
-
-    if (!name || !price || !category) {
-      return res.status(400).json({
-        msg: "Name, price and category are required",
-      });
-    }
+    const { data, errors } = cleanProduct(req.body || {});
+    if (errors) return validationFailed(res, errors);
 
     const product = await Product.create({
-      name,
-      price,
-      category,
-      description,
-      image,
-      isVeg,
+      ...data,
       shopId: req.user.shopId,
       createdBy: req.user._id,
     });
@@ -49,6 +75,9 @@ export const addProduct = async (req, res) => {
 ================================ */
 export const updateProduct = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ msg: "Product not found" });
+    }
     const product = await Product.findOne({
       _id: req.params.id,
       shopId: req.user.shopId,
@@ -58,7 +87,10 @@ export const updateProduct = async (req, res) => {
       return res.status(404).json({ msg: "Product not found" });
     }
 
-    Object.assign(product, req.body);
+    // Only whitelisted fields – never shopId/createdBy from the request body
+    const { data, errors } = cleanProduct(req.body || {}, { partial: true });
+    if (errors) return validationFailed(res, errors);
+    Object.assign(product, data);
 
     await product.save();
 
@@ -78,10 +110,9 @@ export const updateProduct = async (req, res) => {
 ================================ */
 export const deleteProduct = async (req, res) => {
   try {
-    const product = await Product.findOne({
-      _id: req.params.id,
-      shopId: req.user.shopId,
-    });
+    const product = mongoose.isValidObjectId(req.params.id)
+      ? await Product.findOne({ _id: req.params.id, shopId: req.user.shopId })
+      : null;
 
     if (!product) {
       return res.status(404).json({ msg: "Product not found" });
@@ -222,19 +253,33 @@ export const updateShopProfile = async (req, res) => {
   }
 };
 
+const validateTableNumbers = ({ tableNumber, capacity }) => {
+  if (tableNumber !== undefined && (!Number.isInteger(Number(tableNumber)) || Number(tableNumber) < 1 || Number(tableNumber) > 9999)) {
+    return "Table number must be a whole number from 1 to 9999";
+  }
+  if (capacity !== undefined && (!Number.isInteger(Number(capacity)) || Number(capacity) < 1 || Number(capacity) > 50)) {
+    return "Capacity must be a whole number from 1 to 50";
+  }
+  return null;
+};
+
 /* ================================
    Create Table
 ================================ */
 export const createTable = async (req, res) => {
   try {
-    const { name, tableNumber, capacity } = req.body;
+    const { capacity } = req.body;
+    const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    const tableNumber = Number(req.body.tableNumber);
 
     // Validation
-    if (!name || !tableNumber || !capacity) {
+    if (!name || !req.body.tableNumber || !capacity) {
       return res.status(400).json({
         msg: "Name, table number, and capacity are required",
       });
     }
+    const tableError = validateTableNumbers({ tableNumber, capacity });
+    if (tableError) return res.status(400).json({ msg: tableError });
 
     // Check if table number already exists for this shop
     const existingTable = await Table.findOne({
@@ -251,7 +296,7 @@ export const createTable = async (req, res) => {
     const table = await Table.create({
       name,
       tableNumber,
-      capacity,
+      capacity: Number(capacity),
       shopId: req.user.shopId,
     });
 
@@ -320,7 +365,7 @@ export const updateTable = async (req, res) => {
     }
 
     // Check if table number is being changed and if new number already exists
-    if (req.body.tableNumber && req.body.tableNumber !== table.tableNumber) {
+    if (req.body.tableNumber !== undefined && Number(req.body.tableNumber) !== table.tableNumber) {
       const existingTable = await Table.findOne({
         shopId: req.user.shopId,
         tableNumber: req.body.tableNumber,
@@ -334,6 +379,12 @@ export const updateTable = async (req, res) => {
     }
 
     const { name, tableNumber, capacity, status } = req.body;
+    const tableError = validateTableNumbers({ tableNumber, capacity });
+    if (tableError) return res.status(400).json({ msg: tableError });
+    if (name !== undefined && !String(name).trim()) return res.status(400).json({ msg: "Table name is required" });
+    if (status !== undefined && !["available", "occupied"].includes(status)) {
+      return res.status(400).json({ msg: "Invalid table status" });
+    }
     if (name !== undefined) table.name = name;
     if (tableNumber !== undefined) table.tableNumber = tableNumber;
     if (capacity !== undefined) table.capacity = capacity;

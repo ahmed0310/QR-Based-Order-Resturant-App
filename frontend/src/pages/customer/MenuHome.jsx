@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Plus, Star, UtensilsCrossed } from 'lucide-react';
 import { useCustomer } from '../../customer/context';
 import { capitalize, dishImage, money } from '../../customer/helpers';
-import { BottomNav, CenterState, GradientBar, Hero } from '../../components/customer/ui';
+import { BottomNav, CenterState, GradientBar, Hero, OfflineBanner, Snackbar } from '../../components/customer/ui';
+import { useSnack } from '../../customer/useSnack';
 import { cx } from '../../utils/format';
 import ItemSheet from './ItemSheet';
 
@@ -54,12 +55,11 @@ const DishCard = ({ product, trending, onOpen, onQuickAdd, added }) => (
 );
 
 const MenuHome = () => {
-  const { shop, table, menu, trendingIds, productsById, addToCart } = useCustomer();
+  const { shop, table, menu, trendingIds, productsById, addToCart, undoAdd, offline } = useCustomer();
   const [tab, setTab] = useState('all');
   const [selected, setSelected] = useState(null);
-  const [toast, setToast] = useState(null);
   const [justAdded, setJustAdded] = useState(null);
-  const toastSeq = useRef(0);
+  const [snack, showSnack, closeSnack] = useSnack();
 
   const categories = useMemo(() => [...new Set(menu.map((p) => p.category).filter(Boolean))], [menu]);
   const trending = useMemo(() => trendingIds.map((id) => productsById.get(id)).filter(Boolean), [trendingIds, productsById]);
@@ -67,25 +67,31 @@ const MenuHome = () => {
   const visible = tab === 'all' ? menu : menu.filter((p) => p.category === tab);
 
   useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => {
-      setToast(null);
-      setJustAdded(null);
-    }, 1800);
+    if (!justAdded) return undefined;
+    const t = setTimeout(() => setJustAdded(null), 1500);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [justAdded]);
 
+  /* Figma C-03 "Item Added (Snackbar)" with Undo */
   const add = (id, qty, notes) => {
-    addToCart(id, qty, notes);
+    const key = addToCart(id, qty, notes);
     setJustAdded(id);
-    toastSeq.current += 1;
-    setToast({ id: toastSeq.current, text: `${qty}× ${productsById.get(id)?.name} added to cart` });
+    const name = productsById.get(id)?.name;
+    showSnack({
+      text: `${qty > 1 ? `${qty}× ` : ''}${name} added to cart.`,
+      action: { label: 'Undo', onClick: () => undoAdd(key, qty) },
+    });
   };
   const close = useCallback(() => setSelected(null), []);
 
   return (
     <div className="pb-32 animate-fadeIn">
       <Hero shop={shop} table={table} className="pt-14 pb-12" />
+      {offline && (
+        <div className="-mt-6 mb-6 relative">
+          <OfflineBanner />
+        </div>
+      )}
 
       {menu.length === 0 ? (
         <div className="px-6">
@@ -149,15 +155,7 @@ const MenuHome = () => {
         </>
       )}
 
-      {toast && (
-        <div
-          key={toast.id}
-          role="status"
-          className="fixed z-30 left-1/2 -translate-x-1/2 bottom-[104px] max-w-[342px] w-[calc(100%-48px)] rounded-2xl bg-white text-c-bg px-4 py-3 text-[13px] font-semibold flex items-center gap-2 c-card-shadow animate-slideUp"
-        >
-          <Check className="size-4 text-[#16a34a] shrink-0" strokeWidth={3} /> {toast.text}
-        </div>
-      )}
+      <Snackbar snack={snack} onClose={closeSnack} />
 
       {selected && (
         <ItemSheet

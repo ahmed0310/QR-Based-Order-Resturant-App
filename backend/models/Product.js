@@ -36,6 +36,13 @@ const productSchema = new mongoose.Schema(
       type: String,
     },
 
+    /* Shown on the customer item sheet, e.g. "Sesame, Gluten" */
+    allergens: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+    },
+
     isAvailable: {
       type: Boolean,
       default: true,
