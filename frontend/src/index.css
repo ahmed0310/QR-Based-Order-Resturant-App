@@ -2,6 +2,55 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ============================================================
+   Admin portal design tokens (from Figma "Admin Portals")
+   Master portal = navy sidebar, Shop portal = teal sidebar.
+============================================================ */
+:root {
+  --qr-brand: #f26a21;
+  --qr-brand-hover: #e05a12;
+  --qr-brand-tint: #fff1e8;
+  --qr-page: #f5f6fa;
+  --qr-surface: #ffffff;
+  --qr-subtle: #f3f4f6;
+  --qr-border: #e5e7eb;
+  --qr-text: #111827;
+  --qr-text-2: #6b7280;
+  --qr-text-3: #9ca3af;
+  --qr-success: #16a34a;
+  --qr-success-tint: #dcfce7;
+  --qr-danger: #dc2626;
+  --qr-danger-tint: #fee2e2;
+  --qr-info: #2563eb;
+  --qr-info-tint: #dbeafe;
+  --qr-warning: #d97706;
+  --qr-warning-tint: #fef3c7;
+  --qr-star: #f59e0b;
+  --qr-veg: #0d9488;
+  --qr-veg-tint: #ccfbf1;
+  --qr-sidebar: #111827;
+  --qr-sidebar-hover: #1f2937;
+  --qr-sidebar-border: #273244;
+  --qr-sidebar-text: #9ca3af;
+  --qr-sidebar-text-strong: #ffffff;
+}
+
+.portal-shop {
+  --qr-brand: #f97316;
+  --qr-brand-hover: #ea580c;
+  --qr-brand-tint: #ffedd5;
+  --qr-page: #f8fafc;
+  --qr-sidebar: #0f2e33;
+  --qr-sidebar-hover: #173b41;
+  --qr-sidebar-border: #21474d;
+  --qr-sidebar-text: #93b1b5;
+  --qr-sidebar-text-strong: #e6f1f2;
+}
+
+.font-inter {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 :root {
   --font-size: 16px;
   --background: #ffffff;
@@ -81,6 +130,16 @@
 }
 
 @theme inline {
+  /* Customer panel (dark, mobile) – from Figma "Customer Panel" */
+  --color-c-bg: #141414;
+  --color-c-surface: #232323;
+  --color-c-line: #343434;
+  --color-c-line-2: #545454;
+  --color-c-sheet: #0b0b0b;
+  --color-c-primary: #f7931e;
+  --color-c-grey: #a3a3a3;
+  --color-c-light: #d4d4d4;
+  --color-c-ok: #4ade80;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -119,6 +178,34 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-brand: var(--qr-brand);
+  --color-brand-hover: var(--qr-brand-hover);
+  --color-brand-tint: var(--qr-brand-tint);
+  --color-page: var(--qr-page);
+  --color-surface: var(--qr-surface);
+  --color-subtle: var(--qr-subtle);
+  --color-line: var(--qr-border);
+  --color-ink: var(--qr-text);
+  --color-ink-2: var(--qr-text-2);
+  --color-ink-3: var(--qr-text-3);
+  --color-ok: var(--qr-success);
+  --color-ok-tint: var(--qr-success-tint);
+  --color-bad: var(--qr-danger);
+  --color-bad-tint: var(--qr-danger-tint);
+  --color-info: var(--qr-info);
+  --color-info-tint: var(--qr-info-tint);
+  --color-warn: var(--qr-warning);
+  --color-warn-tint: var(--qr-warning-tint);
+  --color-star: var(--qr-star);
+  --color-veg: var(--qr-veg);
+  --color-veg-tint: var(--qr-veg-tint);
+  --color-side: var(--qr-sidebar);
+  --color-side-hover: var(--qr-sidebar-hover);
+  --color-side-line: var(--qr-sidebar-border);
+  --color-side-text: var(--qr-sidebar-text);
+  --color-side-strong: var(--qr-sidebar-text-strong);
+  --shadow-card: 0 1px 2px rgba(15, 23, 41, 0.06), 0 4px 12px rgba(15, 23, 41, 0.04);
 }
 
 @layer base {
@@ -259,4 +346,48 @@
   select:focus {
     @apply ring-2 ring-primary/50 ring-offset-2 ring-offset-background transition-all duration-200;
   }
+}
+
+/* ---------- Customer panel ---------- */
+.font-display {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+}
+.c-gradient {
+  background-image: linear-gradient(90deg, #f9a01b, #f26522);
+}
+.c-glow {
+  filter: drop-shadow(0 4px 8px rgba(247, 147, 30, 0.45));
+}
+.c-card-shadow {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.c-gold-text {
+  background-image: linear-gradient(180deg, #f0cf8e, #b8843e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.animate-sheetUp {
+  animation: sheetUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes diceShake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-14deg) scale(0.94); }
+  75% { transform: rotate(14deg) scale(0.94); }
+}
+.animate-dice {
+  animation: diceShake 0.35s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheetUp, .animate-dice { animation: none; }
 }

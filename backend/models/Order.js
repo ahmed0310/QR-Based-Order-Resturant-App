@@ -31,6 +31,12 @@ const orderItemSchema = new mongoose.Schema(
             type: Boolean,
             default: true,
         },
+
+        notes: {
+            type: String,
+            trim: true,
+            maxlength: 200,
+        },
     },
     { _id: false }
 );
@@ -73,7 +79,30 @@ const orderSchema = new mongoose.Schema(
 
         customerPhone: {
             type: String,
-            required: true,
+        },
+
+        /* Kitchen instructions for the whole order */
+        notes: {
+            type: String,
+            trim: true,
+            maxlength: 500,
+        },
+
+        subtotal: {
+            type: Number,
+            min: 0,
+        },
+
+        tax: {
+            type: Number,
+            min: 0,
+            default: 0,
+        },
+
+        /* Secret handed to the customer's device so it can track the order */
+        accessToken: {
+            type: String,
+            select: false,
         },
 
         status: {
@@ -81,6 +110,7 @@ const orderSchema = new mongoose.Schema(
             enum: [
                 "pending",
                 "preparing",
+                "ready",
                 "served",
                 "cancelled",
             ],
@@ -91,6 +121,12 @@ const orderSchema = new mongoose.Schema(
             type: String,
             enum: ["pending", "paid", "failed"],
             default: "pending",
+        },
+
+        paymentMethod: {
+            type: String,
+            enum: ["cash", "card"],
+            default: "cash",
         },
 
         paymentId: {
@@ -116,13 +152,12 @@ const orderSchema = new mongoose.Schema(
 /* ================================
    Generate Order Number
 ================================ */
-orderSchema.pre("save", function (next) {
-    if (this.orderNumber) return next();
+// Mongoose 9 pre-hooks no longer receive `next` – just return.
+orderSchema.pre("save", function () {
+    if (this.orderNumber) return;
 
     const random = Math.floor(1000 + Math.random() * 9000);
     this.orderNumber = `QD-${Date.now()}-${random}`;
-
-    next();
 });
 
 

@@ -333,7 +333,11 @@ export const updateTable = async (req, res) => {
       }
     }
 
-    Object.assign(table, req.body);
+    const { name, tableNumber, capacity, status } = req.body;
+    if (name !== undefined) table.name = name;
+    if (tableNumber !== undefined) table.tableNumber = tableNumber;
+    if (capacity !== undefined) table.capacity = capacity;
+    if (status !== undefined) table.status = status;
     await table.save();
 
     res.json({
@@ -388,6 +392,26 @@ export const getTableByQrCode = async (req, res) => {
 
   } catch (error) {
     console.error("Get Table by QR Code Error:", error);
+    res.status(500).json({ msg: "Server Error" });
+  }
+};
+
+/* ================================
+   Clear a "Call a Waiter" request (Shop Admin)
+================================ */
+export const clearWaiterCall = async (req, res) => {
+  try {
+    const table = await Table.findOneAndUpdate(
+      { _id: req.params.id, shopId: req.user.shopId },
+      { waiterCalledAt: null },
+      { new: true }
+    );
+    if (!table) {
+      return res.status(404).json({ msg: "Table not found" });
+    }
+    res.json({ msg: "Waiter request cleared ✅", table });
+  } catch (error) {
+    console.error("Clear Waiter Call Error:", error);
     res.status(500).json({ msg: "Server Error" });
   }
 };

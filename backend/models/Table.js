@@ -32,6 +32,12 @@ const tableSchema = new mongoose.Schema(
             default: "available",
         },
 
+        /* Set when a customer taps "Call a Waiter"; cleared by staff */
+        waiterCalledAt: {
+            type: Date,
+            default: null,
+        },
+
         qrCode: {
             type: String,
             unique: true,

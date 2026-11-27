@@ -1,181 +1,123 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Ban, Calendar, CheckCircle2, PlusCircle, Store, UserPlus, Users } from 'lucide-react';
 import { apiUrl } from '../../utils/api';
+import { Alert, Badge, Card, EmptyState, IconTile, Spinner, StatCard } from '../../components/ui';
+import { authHeaders, formatDate } from '../../utils/format';
+
+const quickActions = [
+  { to: '/master/create-shop', title: 'Create New Shop', description: 'Add a new restaurant or shop', icon: PlusCircle, tone: 'brand' },
+  { to: '/master/create-admin', title: 'Create Admin', description: 'Add new master admin', icon: UserPlus, tone: 'info' },
+  { to: '/master/shops', title: 'Manage Shops', description: 'View and edit all shops', icon: Store, tone: 'success' },
+];
 
 const MasterDashboard = () => {
-  const navigate = useNavigate();
-  const [stats, setStats] = useState({
-    totalShops: 0,
-    activeShops: 0,
-    blockedShops: 0,
-    totalAdmins: 0,
-  });
+  const [stats, setStats] = useState({ totalShops: 0, activeShops: 0, blockedShops: 0, totalAdmins: 0 });
   const [recentShops, setRecentShops] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchStats();
-    fetchRecentShops();
+    const load = async () => {
+      try {
+        const [statsRes, shopsRes] = await Promise.all([
+          fetch(apiUrl('/api/master/dashboard-stats'), { headers: authHeaders() }),
+          fetch(apiUrl('/api/master/shops'), { headers: authHeaders() }),
+        ]);
+        if (statsRes.ok) setStats(await statsRes.json());
+        if (shopsRes.ok) setRecentShops((await shopsRes.json()).slice(0, 5));
+        if (!statsRes.ok || !shopsRes.ok) setError('Some dashboard data could not be loaded.');
+      } catch {
+        setError('Failed to load dashboard data.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
   }, []);
 
-  const fetchStats = async () => {
-    try {
-      const response = await fetch(apiUrl('/api/master/dashboard-stats'), {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setStats(data);
-      }
-    } catch (error) {
-      console.error('Error fetching stats:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchRecentShops = async () => {
-    try {
-      const response = await fetch(apiUrl('/api/master/shops'), {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setRecentShops(data.slice(0, 5)); // Get latest 5 shops
-      }
-    } catch (error) {
-      console.error('Error fetching recent shops:', error);
-    }
-  };
-
-  const StatCard = ({ icon, label, value, color = 'primary' }) => (
-    <div className="bg-card border border-border rounded-lg p-6 hover:shadow-lg transition-shadow">
-      <div className="flex items-center justify-between">
-        <div className="flex-1">
-          <p className="text-muted-foreground text-sm font-medium mb-1">{label}</p>
-          <p className="text-3xl font-bold text-foreground">{loading ? '...' : value}</p>
-        </div>
-        <div className={`text-4xl opacity-80`}>{icon}</div>
-      </div>
-    </div>
-  );
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="flex flex-col gap-6 animate-fadeIn">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Welcome back! Here's your system overview</p>
+          <h1 className="text-[28px] leading-9 font-bold">Dashboard</h1>
+          <p className="text-sm text-ink-2 mt-1.5">Welcome back! Here’s your system overview</p>
         </div>
-        <div className="text-sm text-muted-foreground">
-          {new Date().toLocaleDateString('en-US', { 
-            weekday: 'long', 
-            year: 'numeric', 
-            month: 'long', 
-            day: 'numeric' 
-          })}
+        <div className="flex items-center gap-2 bg-surface border border-line rounded-[10px] px-3 py-2 text-[13px] text-ink-2">
+          <Calendar className="size-4" />
+          {today}
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-        <StatCard icon="🏪" label="Total Shops" value={stats.totalShops} />
-        <StatCard icon="✅" label="Active Shops" value={stats.activeShops} />
-        <StatCard icon="🚫" label="Blocked Shops" value={stats.blockedShops} />
-        <StatCard icon="👥" label="Shop Admins" value={stats.totalAdmins} />
+      <Alert onClose={() => setError('')}>{error}</Alert>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <StatCard label="Total Shops" value={stats.totalShops} icon={Store} tone="brand" loading={loading} />
+        <StatCard label="Active Shops" value={stats.activeShops} icon={CheckCircle2} tone="success" loading={loading} />
+        <StatCard label="Blocked Shops" value={stats.blockedShops} icon={Ban} tone="danger" loading={loading} />
+        <StatCard label="Shop Admins" value={stats.totalAdmins} icon={Users} tone="info" loading={loading} />
       </div>
 
-      {/* Quick Actions */}
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h2 className="text-xl font-bold text-foreground mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <button 
-            onClick={() => navigate('/master/create-shop')}
-            className="p-4 border border-border rounded-lg hover:bg-accent transition-colors text-left group"
-          >
-            <div className="text-2xl mb-2">➕</div>
-            <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">Create New Shop</h3>
-            <p className="text-sm text-muted-foreground mt-1">Add a new restaurant or shop</p>
-          </button>
-          
-          <button 
-            onClick={() => navigate('/master/create-admin')}
-            className="p-4 border border-border rounded-lg hover:bg-accent transition-colors text-left group"
-          >
-            <div className="text-2xl mb-2">👤</div>
-            <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">Create Admin</h3>
-            <p className="text-sm text-muted-foreground mt-1">Add new master admin</p>
-          </button>
-          
-          <button 
-            onClick={() => navigate('/master/shops')}
-            className="p-4 border border-border rounded-lg hover:bg-accent transition-colors text-left group"
-          >
-            <div className="text-2xl mb-2">🏪</div>
-            <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">Manage Shops</h3>
-            <p className="text-sm text-muted-foreground mt-1">View and edit all shops</p>
-          </button>
-        </div>
-      </div>
-
-      {/* Recent Shops */}
-      <div className="bg-card border border-border rounded-lg p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-foreground">Recent Shops</h2>
-          <button 
-            onClick={() => navigate('/master/shops')}
-            className="text-sm text-primary hover:underline"
-          >
-            View All →
-          </button>
-        </div>
-        <div className="space-y-3">
-          {loading ? (
-            <div className="text-center py-8">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
-          ) : recentShops.length === 0 ? (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">No shops created yet</p>
-              <button 
-                onClick={() => navigate('/master/create-shop')}
-                className="mt-2 text-primary hover:underline text-sm"
-              >
-                Create your first shop
-              </button>
-            </div>
-          ) : (
-            recentShops.map((shop) => (
-              <div key={shop._id} className="flex items-start gap-3 p-3 rounded-lg hover:bg-accent transition-colors cursor-pointer" onClick={() => navigate('/master/shops')}>
-                <span className="text-xl">🏪</span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-foreground">{shop.name}</p>
-                  <p className="text-sm text-muted-foreground">{shop.ownerName} • {shop.email}</p>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  <span className={`text-xs px-2 py-1 rounded ${
-                    shop.status === 'active' 
-                      ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' 
-                      : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                  }`}>
-                    {shop.status}
-                  </span>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">
-                    {new Date(shop.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
+      <Card className="p-6 flex flex-col gap-4">
+        <h2 className="text-lg font-semibold">Quick Actions</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {quickActions.map((a) => (
+            <Link
+              key={a.to}
+              to={a.to}
+              className="group bg-surface border border-line rounded-xl p-[18px] flex flex-col gap-3.5 hover:border-brand/50 hover:shadow-card transition"
+            >
+              <div className="flex items-center justify-between">
+                <IconTile icon={a.icon} tone={a.tone} size="sm" />
+                <ArrowRight className="size-[18px] text-ink-2 group-hover:text-brand group-hover:translate-x-0.5 transition" />
               </div>
-            ))
-          )}
+              <div>
+                <p className="text-[15px] font-semibold">{a.title}</p>
+                <p className="text-[13px] text-ink-2 mt-1">{a.description}</p>
+              </div>
+            </Link>
+          ))}
         </div>
-      </div>
+      </Card>
+
+      <Card className="px-6 pt-6 pb-2.5">
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-lg font-semibold">Recent Shops</h2>
+          <Link to="/master/shops" className="flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">
+            View All <ArrowRight className="size-4" />
+          </Link>
+        </div>
+        {loading ? (
+          <Spinner />
+        ) : recentShops.length === 0 ? (
+          <EmptyState icon={Store} title="No shops yet" description="Create your first shop to get started." />
+        ) : (
+          <ul>
+            {recentShops.map((shop, i) => (
+              <li
+                key={shop._id}
+                className={`flex items-center gap-3.5 py-3.5 ${i < recentShops.length - 1 ? 'border-b border-line' : ''}`}
+              >
+                <IconTile icon={Store} tone="brand" size="sm" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[15px] font-semibold truncate">{shop.name}</p>
+                  <p className="text-[13px] text-ink-2 truncate">
+                    {shop.ownerName} • {shop.email}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <Badge tone={shop.status === 'active' ? 'success' : 'danger'}>
+                    {shop.status === 'active' ? 'Active' : 'Blocked'}
+                  </Badge>
+                  <p className="text-xs text-ink-3">{formatDate(shop.createdAt, { month: 'numeric', day: 'numeric', year: 'numeric' })}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 };

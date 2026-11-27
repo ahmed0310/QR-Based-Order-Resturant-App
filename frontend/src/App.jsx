@@ -8,17 +8,27 @@ import MasterDashboard from './pages/master/MasterDashboard';
 import ManageShopsPage from './pages/master/ManageShopsPage';
 import CreateShop from './pages/master/CreateShop';
 import CreateMasterAdmin from './pages/master/CreateMasterAdmin';
+import MasterFeedback from './pages/master/MasterFeedback';
+import BranchFeedback from './pages/master/BranchFeedback';
+import MasterSales from './pages/master/MasterSales';
 import ShopDashboard from './pages/shop/ShopDashboard';
 import ShopProfile from './pages/shop/ShopProfile';
 import ManageMenu from './pages/shop/ManageMenu';
 import ManageTables from './pages/shop/ManageTables';
 import QRCode from './pages/shop/QRCode';
+import ShopFeedback from './pages/shop/ShopFeedback';
 import PublicMenu from './pages/public/PublicMenu';
 import PublicOrder from './pages/public/PublicOrder';
-import QRLanding from './pages/customer/QRLanding';
-import CustomerMenu from './pages/customer/CustomerMenu';
-import CustomerCheckout from './pages/customer/CustomerCheckout';
-import OrderStatus from './pages/customer/OrderStatus';
+import CustomerLayout from './pages/customer/CustomerLayout';
+import Welcome from './pages/customer/Welcome';
+import WaiterCalled from './pages/customer/WaiterCalled';
+import MenuHome from './pages/customer/MenuHome';
+import Cart from './pages/customer/Cart';
+import Checkout from './pages/customer/Checkout';
+import Orders from './pages/customer/Orders';
+import OrderDetail from './pages/customer/OrderDetail';
+import Feedback from './pages/customer/Feedback';
+import Ludo from './pages/customer/Ludo';
 
 function App() {
   return (
@@ -35,11 +45,19 @@ function App() {
         <Route path="/menu/:shopId" element={<PublicMenu />} />
         <Route path="/order/:shopId" element={<PublicOrder />} />
         
-        {/* Customer Routes */}
-        <Route path="/table/:qrCode" element={<QRLanding />} />
-        <Route path="/customer/menu/:shopId/:tableId" element={<CustomerMenu />} />
-        <Route path="/customer/checkout/:shopId/:tableId" element={<CustomerCheckout />} />
-        <Route path="/customer/order-status/:orderId/:phoneNumber" element={<OrderStatus />} />
+        {/* Customer Panel – opened by scanning a table's QR code */}
+        <Route path="/table/:qrCode" element={<CustomerLayout />}>
+          <Route index element={<Welcome />} />
+          <Route path="waiter" element={<WaiterCalled />} />
+          <Route path="menu" element={<MenuHome />} />
+          <Route path="cart" element={<Cart />} />
+          <Route path="checkout" element={<Checkout />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="orders/:orderId" element={<OrderDetail />} />
+          <Route path="orders/:orderId/feedback" element={<Feedback />} />
+          <Route path="play" element={<Ludo />} />
+          <Route path="*" element={<Navigate to="." replace />} />
+        </Route>
         
         {/* Master Admin Routes */}
         <Route
@@ -55,6 +73,9 @@ function App() {
           <Route path="shops" element={<ManageShopsPage />} />
           <Route path="create-shop" element={<CreateShop />} />
           <Route path="create-admin" element={<CreateMasterAdmin />} />
+          <Route path="feedback" element={<MasterFeedback />} />
+          <Route path="feedback/:shopId" element={<BranchFeedback />} />
+          <Route path="sales" element={<MasterSales />} />
         </Route>
         
         {/* Shop Admin Routes */}
@@ -72,6 +93,7 @@ function App() {
           <Route path="menu" element={<ManageMenu />} />
           <Route path="tables" element={<ManageTables />} />
           <Route path="qr-code" element={<QRCode />} />
+          <Route path="feedback" element={<ShopFeedback />} />
         </Route>
         
         {/* 404 Route */}

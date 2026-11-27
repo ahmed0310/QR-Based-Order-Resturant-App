@@ -15,6 +15,7 @@ import {
   updateTable,
   deleteTable,
   getTableByQrCode,
+  clearWaiterCall,
 } from "../controllers/shopController.js";
 
 import {
@@ -50,6 +51,7 @@ router.get("/tables", protect, isShopAdmin, getAllTables);
 router.get("/tables/:id", protect, isShopAdmin, getTableDetails);
 router.put("/tables/:id", protect, isShopAdmin, updateTable);
 router.delete("/tables/:id", protect, isShopAdmin, deleteTable);
+router.patch("/tables/:id/waiter-done", protect, isShopAdmin, clearWaiterCall);
 
 /* Public Table Routes */
 router.get("/table/qr/:qrCode", getTableByQrCode);

@@ -4,4 +4,6 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // Listen on the local network too, so phones on the same Wi-Fi can scan table QR codes
+  server: { host: true },
 })

@@ -6,7 +6,7 @@ import Product from "../models/Product.js";
 ================================ */
 export const createQrOrder = async (req, res) => {
   try {
-    const { shopId, tableId, tableNo, customerPhone, items } = req.body;
+    const { shopId, tableId, tableNo, customerPhone, items, paymentMethod } = req.body;
 
     if (!shopId || !customerPhone || !items || items.length === 0) {
       return res.status(400).json({
@@ -52,6 +52,7 @@ export const createQrOrder = async (req, res) => {
       tableNo,
       customerPhone,
       orderSource: "qr",
+      paymentMethod: paymentMethod === "card" ? "card" : "cash",
       paymentStatus: "pending",
       status: "pending",
     });
@@ -97,9 +98,9 @@ export const updateOrderStatus = async (req, res) => {
   try {
     const { status } = req.body;
 
-    if (!status || !["pending", "preparing", "served", "cancelled"].includes(status)) {
+    if (!status || !["pending", "preparing", "ready", "served", "cancelled"].includes(status)) {
       return res.status(400).json({
-        msg: "Invalid status. Must be: pending, preparing, served, or cancelled",
+        msg: "Invalid status. Must be: pending, preparing, ready, served, or cancelled",
       });
     }
 

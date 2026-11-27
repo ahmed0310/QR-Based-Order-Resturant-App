@@ -1,248 +1,199 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Plus, Loader2 } from 'lucide-react';
+import { Ban, CheckCircle2, Plus, Store, Trash2, Unlock } from 'lucide-react';
 import { apiUrl } from '../../utils/api';
+import { Alert, Badge, Button, Card, Dialog, EmptyState, PageHeader, SearchInput, Spinner, StatCard } from '../../components/ui';
+import { authHeaders } from '../../utils/format';
 
 const ManageShopsPage = () => {
   const navigate = useNavigate();
   const [shops, setShops] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
-    totalShops: 0,
-    activeShops: 0,
-    blockedShops: 0,
-  });
-
-  useEffect(() => {
-    fetchShops();
-    fetchStats();
-  }, []);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
 
   const fetchShops = async () => {
     try {
-      setLoading(true);
-      const response = await fetch(apiUrl('/api/master/shops'), {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setShops(data);
-      }
-    } catch (error) {
-      console.error('Error fetching shops:', error);
+      const response = await fetch(apiUrl('/api/master/shops'), { headers: authHeaders() });
+      if (!response.ok) throw new Error('Failed to fetch shops');
+      setShops(await response.json());
+    } catch (err) {
+      setError(err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchStats = async () => {
-    try {
-      const response = await fetch(apiUrl('/api/master/dashboard-stats'), {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setStats({
-          totalShops: data.totalShops,
-          activeShops: data.activeShops,
-          blockedShops: data.blockedShops,
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching stats:', error);
-    }
-  };
+  useEffect(() => {
+    fetchShops();
+  }, []);
 
-  const toggleShopStatus = async (shopId) => {
+  const handleToggleStatus = async (shopId) => {
+    setBusyId(shopId);
     try {
       const response = await fetch(apiUrl(`/api/master/shop/${shopId}/toggle-status`), {
         method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+        headers: authHeaders(true),
       });
-
-      if (response.ok) {
-        fetchShops();
-        fetchStats();
-      }
-    } catch (error) {
-      console.error('Error toggling shop status:', error);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.msg || 'Failed to update shop status');
+      setShops((prev) => prev.map((s) => (s._id === shopId ? { ...s, status: s.status === 'active' ? 'blocked' : 'active' } : s)));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const deleteShop = async (shopId) => {
-    if (!window.confirm('Are you sure you want to delete this shop? This will also delete all associated admins.')) {
-      return;
-    }
-
+  const handleDelete = async () => {
+    setDeleting(true);
     try {
-      const response = await fetch(apiUrl(`/api/master/shop/${shopId}`), {
+      const response = await fetch(apiUrl(`/api/master/shop/${toDelete._id}`), {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+        headers: authHeaders(true),
       });
-
-      if (response.ok) {
-        fetchShops();
-        fetchStats();
-      }
-    } catch (error) {
-      console.error('Error deleting shop:', error);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.msg || 'Failed to delete shop');
+      setShops((prev) => prev.filter((s) => s._id !== toDelete._id));
+      setToDelete(null);
+      setDeleted(true);
+    } catch (err) {
+      setToDelete(null);
+      setError(err.message);
+    } finally {
+      setDeleting(false);
     }
   };
+
+  const total = shops.length;
+  const active = shops.filter((s) => s.status === 'active').length;
+  const q = query.trim().toLowerCase();
+  const visible = q
+    ? shops.filter((s) => [s.name, s.ownerName, s.email, s.phone, s.address].some((v) => v?.toLowerCase().includes(q)))
+    : shops;
 
   return (
-    <div className="space-y-6 animate-fadeIn">
-      {/* Header with Stats */}
-      <div className="animate-slideDown">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-              <Building2 className="w-7 h-7 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">Manage Shops</h1>
-              <p className="text-muted-foreground">View and manage all shops in the system</p>
-            </div>
-          </div>
-          
-          <button
-            onClick={() => navigate('/master/create-shop')}
-            className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-all duration-200 font-medium flex items-center gap-2 hover:scale-105"
-          >
-            <Plus className="w-5 h-5" />
+    <div className="flex flex-col gap-6 animate-fadeIn">
+      <PageHeader
+        icon={Store}
+        title="Manage Shops"
+        subtitle="View and manage all shops in the system"
+        actions={
+          <Button icon={Plus} onClick={() => navigate('/master/create-shop')}>
             Create New Shop
-          </button>
-        </div>
+          </Button>
+        }
+      />
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <div className="bg-linear-to-br from-blue-500 to-blue-600 rounded-lg p-6 text-white shadow-lg">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-blue-100 text-sm font-medium mb-1">Total Shops</p>
-                <p className="text-3xl font-bold">{stats.totalShops}</p>
-              </div>
-              <div className="text-5xl opacity-80">🏪</div>
-            </div>
-          </div>
+      <Alert onClose={() => setError('')}>{error}</Alert>
 
-          <div className="bg-linear-to-br from-green-500 to-green-600 rounded-lg p-6 text-white shadow-lg">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-green-100 text-sm font-medium mb-1">Active Shops</p>
-                <p className="text-3xl font-bold">{stats.activeShops}</p>
-              </div>
-              <div className="text-5xl opacity-80">✅</div>
-            </div>
-          </div>
-
-          <div className="bg-linear-to-br from-red-500 to-red-600 rounded-lg p-6 text-white shadow-lg">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-red-100 text-sm font-medium mb-1">Blocked Shops</p>
-                <p className="text-3xl font-bold">{stats.blockedShops}</p>
-              </div>
-              <div className="text-5xl opacity-80">🚫</div>
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <StatCard label="Total Shops" value={total} icon={Store} tone="brand" loading={loading} />
+        <StatCard label="Active Shops" value={active} icon={CheckCircle2} tone="success" loading={loading} />
+        <StatCard label="Blocked Shops" value={total - active} icon={Ban} tone="danger" loading={loading} />
       </div>
 
-      {/* Shops Table */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-12 h-12 animate-spin text-primary" />
-            </div>
-          ) : shops.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                <Building2 className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <p className="text-muted-foreground text-lg">No shops found</p>
-              <button
-                onClick={() => navigate('/master/create-shop')}
-                className="mt-4 px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-all"
-              >
-                Create Your First Shop
-              </button>
-            </div>
-          ) : (
-            <table className="w-full">
-              <thead className="bg-muted">
-                <tr>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Shop Name</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Owner</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Contact</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Status</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Actions</th>
+      <Card className="overflow-hidden">
+        {shops.length > 0 && (
+          <div className="p-4 border-b border-line flex justify-end">
+            <SearchInput
+              className="w-full sm:w-72"
+              placeholder="Search shops…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search shops"
+            />
+          </div>
+        )}
+        {loading ? (
+          <Spinner label="Loading shops…" />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            icon={Store}
+            title={shops.length ? 'No shops match your search' : 'No shops yet'}
+            description={shops.length ? 'Try a different name, owner or email.' : 'Create your first shop to get started.'}
+            action={!shops.length && <Button icon={Plus} onClick={() => navigate('/master/create-shop')}>Create New Shop</Button>}
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px] text-left">
+              <thead className="bg-subtle">
+                <tr className="text-xs font-medium text-ink-2">
+                  <th className="px-5 py-3.5 font-medium">Shop Name</th>
+                  <th className="px-5 py-3.5 font-medium">Owner</th>
+                  <th className="px-5 py-3.5 font-medium">Contact</th>
+                  <th className="px-5 py-3.5 font-medium">Status</th>
+                  <th className="px-5 py-3.5 font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
-                {shops.map((shop) => (
-                  <tr key={shop._id} className="hover:bg-muted/50 transition-colors">
-                    <td className="px-6 py-4">
-                      <div>
-                        <p className="font-semibold text-foreground">{shop.name}</p>
-                        <p className="text-sm text-muted-foreground">{shop.address || 'No address'}</p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="text-foreground">{shop.ownerName}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm">
-                        <p className="text-foreground">{shop.phone}</p>
-                        <p className="text-muted-foreground">{shop.email}</p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-                        shop.status === 'active' 
-                          ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' 
-                          : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                      }`}>
-                        {shop.status === 'active' ? '✓ Active' : '✕ Blocked'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => toggleShopStatus(shop._id)}
-                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                            shop.status === 'active'
-                              ? 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50'
-                              : 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50'
-                          }`}
-                        >
-                          {shop.status === 'active' ? 'Block' : 'Unblock'}
-                        </button>
-                        
-                        <button
-                          onClick={() => deleteShop(shop._id)}
-                          className="px-3 py-1.5 bg-destructive/10 text-destructive rounded-lg text-sm font-medium hover:bg-destructive/20 transition-colors"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {visible.map((shop) => {
+                  const isActive = shop.status === 'active';
+                  return (
+                    <tr key={shop._id} className="border-t border-line hover:bg-subtle/40">
+                      <td className="px-5 py-3.5">
+                        <p className="text-sm font-medium">{shop.name}</p>
+                        <p className="text-xs text-ink-2 mt-0.5">{shop.address || '—'}</p>
+                      </td>
+                      <td className="px-5 py-3.5 text-sm">{shop.ownerName}</td>
+                      <td className="px-5 py-3.5">
+                        <p className="text-sm">{shop.phone}</p>
+                        <p className="text-xs text-ink-2 mt-0.5">{shop.email}</p>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <Badge tone={isActive ? 'success' : 'danger'}>{isActive ? 'Active' : 'Blocked'}</Badge>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex gap-2">
+                          <Button
+                            size="xs"
+                            variant={isActive ? 'soft-warning' : 'soft-success'}
+                            icon={isActive ? Ban : Unlock}
+                            loading={busyId === shop._id}
+                            onClick={() => handleToggleStatus(shop._id)}
+                          >
+                            {isActive ? 'Block' : 'Unblock'}
+                          </Button>
+                          <Button size="xs" variant="soft-danger" icon={Trash2} onClick={() => setToDelete(shop)}>
+                            Delete
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
+      </Card>
+
+      <Dialog
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        icon={Trash2}
+        tone="danger"
+        title="Delete this shop?"
+        description={`This action cannot be undone. ${toDelete?.name || 'The shop'}, its menu and its admin account will be permanently removed.`}
+        cancelLabel="Cancel"
+        confirmLabel="Delete Shop"
+        confirmVariant="danger"
+        confirmIcon={Trash2}
+        onConfirm={handleDelete}
+        loading={deleting}
+      />
+      <Dialog
+        open={deleted}
+        onClose={() => setDeleted(false)}
+        icon={CheckCircle2}
+        tone="success"
+        title="Shop deleted"
+        description="The shop and its admin account have been removed from the system."
+      />
     </div>
   );
 };

@@ -1,40 +1,30 @@
-import { useState, useEffect } from 'react';
-import { Layers, Plus, Edit, Trash2, X, Check } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Armchair, CheckCircle2, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { apiUrl } from '../../utils/api';
+import { Alert, Badge, Button, Card, Dialog, EmptyState, Input, PageHeader, Spinner, Toast } from '../../components/ui';
+import { authHeaders } from '../../utils/format';
+
+const EMPTY = { name: '', tableNumber: '', capacity: '' };
 
 const ManageTables = () => {
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [editingTable, setEditingTable] = useState(null);
+  const formRef = useRef(null);
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingTable, setEditingTable] = useState(null);
+  const [formData, setFormData] = useState(EMPTY);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  const [formData, setFormData] = useState({
-    name: '',
-    tableNumber: '',
-    capacity: '',
-  });
-
-  // Fetch tables on mount
-  useEffect(() => {
-    fetchTables();
-  }, []);
+  const [result, setResult] = useState(null); // 'added' | 'updated'
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState('');
 
   const fetchTables = async () => {
     try {
-      setLoading(true);
-      const response = await fetch(apiUrl('/api/shop/tables'), {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch tables');
-      }
-
+      const response = await fetch(apiUrl('/api/shop/tables'), { headers: authHeaders() });
       const data = await response.json();
+      if (!response.ok) throw new Error(data.msg || 'Failed to fetch tables');
       setTables(data);
     } catch (err) {
       setError(err.message);
@@ -43,319 +33,197 @@ const ManageTables = () => {
     }
   };
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: name === 'tableNumber' || name === 'capacity' ? parseInt(value) || '' : value
-    });
+  useEffect(() => {
+    fetchTables();
+  }, []);
+
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+
+  const openForm = (table = null) => {
+    setEditingTable(table);
+    setFormData(table ? { name: table.name, tableNumber: table.tableNumber, capacity: table.capacity } : EMPTY);
+    setShowForm(true);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
+  const handleCloseForm = () => {
+    setShowForm(false);
+    setEditingTable(null);
+    setFormData(EMPTY);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setSuccess('');
-
-    // Validation
     if (!formData.name || !formData.tableNumber || !formData.capacity) {
       setError('All fields are required');
       return;
     }
-
+    setSaving(true);
     try {
-      const url = editingTable 
-        ? apiUrl(`/api/shop/tables/${editingTable._id}`)
-        : apiUrl('/api/shop/tables');
-      
-      const method = editingTable ? 'PUT' : 'POST';
-
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
+      const response = await fetch(editingTable ? apiUrl(`/api/shop/tables/${editingTable._id}`) : apiUrl('/api/shop/tables'), {
+        method: editingTable ? 'PUT' : 'POST',
+        headers: authHeaders(true),
         body: JSON.stringify({
           ...formData,
-          tableNumber: parseInt(formData.tableNumber),
-          capacity: parseInt(formData.capacity)
+          tableNumber: parseInt(formData.tableNumber, 10),
+          capacity: parseInt(formData.capacity, 10),
         }),
       });
-
       const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.msg || 'Failed to save table');
-      }
-
-      setSuccess(data.msg);
-      setFormData({ name: '', tableNumber: '', capacity: '' });
-      setShowAddForm(false);
-      setEditingTable(null);
+      if (!response.ok) throw new Error(data.msg || 'Failed to save table');
+      setResult(editingTable ? 'updated' : 'added');
+      handleCloseForm();
       fetchTables();
-
-      // Clear success message after 3 seconds
-      setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
       setError(err.message);
-      setTimeout(() => setError(''), 3000);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleEdit = (table) => {
-    setEditingTable(table);
-    setFormData({
-      name: table.name,
-      tableNumber: table.tableNumber,
-      capacity: table.capacity,
-    });
-    setShowAddForm(true);
-  };
-
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this table?')) {
-      try {
-        const response = await fetch(apiUrl(`/api/shop/tables/${id}`), {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to delete table');
-        }
-
-        setSuccess('Table deleted successfully!');
-        fetchTables();
-        setTimeout(() => setSuccess(''), 3000);
-      } catch (err) {
-        setError(err.message);
-        setTimeout(() => setError(''), 3000);
-      }
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      const response = await fetch(apiUrl(`/api/shop/tables/${toDelete._id}`), { method: 'DELETE', headers: authHeaders() });
+      if (!response.ok) throw new Error('Failed to delete table');
+      setTables((prev) => prev.filter((t) => t._id !== toDelete._id));
+      if (editingTable?._id === toDelete._id) handleCloseForm();
+      setToast('Table deleted');
+      setTimeout(() => setToast(''), 2500);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeleting(false);
+      setToDelete(null);
     }
-  };
-
-  const handleCloseForm = () => {
-    setShowAddForm(false);
-    setEditingTable(null);
-    setFormData({ name: '', tableNumber: '', capacity: '' });
-    setError('');
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-              <Layers className="w-7 h-7 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Manage Tables</h1>
-              <p className="text-gray-600">Create and manage restaurant tables</p>
-            </div>
-          </div>
-          <button
-            onClick={() => setShowAddForm(true)}
-            className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2 font-medium shadow-lg"
-          >
-            <Plus className="w-5 h-5" />
-            Add Table
-          </button>
-        </div>
-      </div>
-
-      {/* Success/Error Messages */}
-      {success && (
-        <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg">
-          <p className="font-medium">{success}</p>
-        </div>
-      )}
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg">
-          <p className="font-medium">{error}</p>
-        </div>
-      )}
-
-      {/* Add/Edit Form Modal */}
-      {showAddForm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
-            <div className="flex items-center justify-between p-6 border-b border-gray-200">
-              <h2 className="text-xl font-bold text-gray-900">
-                {editingTable ? 'Edit Table' : 'Add New Table'}
-              </h2>
-              <button
-                onClick={handleCloseForm}
-                className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                <X className="w-6 h-6 text-gray-600" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Table Name
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder="e.g., Table 1, Window Seat"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Table Number
-                </label>
-                <input
-                  type="number"
-                  name="tableNumber"
-                  value={formData.tableNumber}
-                  onChange={handleChange}
-                  placeholder="e.g., 1, 2, 3"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Capacity (Seats)
-                </label>
-                <input
-                  type="number"
-                  name="capacity"
-                  value={formData.capacity}
-                  onChange={handleChange}
-                  placeholder="e.g., 2, 4, 6"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                />
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={handleCloseForm}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
-                >
-                  {editingTable ? 'Update' : 'Create'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Tables List */}
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-        </div>
-      ) : (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          {tables.length === 0 ? (
-            <div className="p-12 text-center">
-              <Layers className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-              <p className="text-gray-600 font-medium mb-2">No tables yet</p>
-              <p className="text-gray-500 text-sm mb-4">Create your first table to get started</p>
-              <button
-                onClick={() => setShowAddForm(true)}
-                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors inline-flex items-center gap-2 font-medium"
-              >
-                <Plus className="w-5 h-5" />
-                Add First Table
-              </button>
-            </div>
+    <div className="flex flex-col gap-6 animate-fadeIn">
+      <PageHeader
+        icon={Armchair}
+        title="Manage Tables"
+        subtitle="Create and manage restaurant tables"
+        actions={
+          showForm ? (
+            <Button variant="outline" icon={X} onClick={handleCloseForm}>
+              Cancel
+            </Button>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Table Name
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Table #
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Capacity
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      QR Code
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {tables.map((table) => (
-                    <tr key={table._id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4">
-                        <p className="text-sm font-medium text-gray-900">{table.name}</p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm text-gray-600">#{table.tableNumber}</p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm text-gray-600">{table.capacity} seats</p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`px-3 py-1 text-xs font-medium rounded-full ${
-                          table.status === 'available'
-                            ? 'bg-green-100 text-green-700'
-                            : 'bg-orange-100 text-orange-700'
-                        }`}>
-                          {table.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <code className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-700 font-mono">
-                          {table.qrCode.slice(0, 8)}...
-                        </code>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => handleEdit(table)}
-                            className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition-colors inline-flex items-center gap-1"
-                          >
-                            <Edit className="w-4 h-4" />
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDelete(table._id)}
-                            className="px-3 py-1 text-sm border border-red-300 text-red-700 rounded hover:bg-red-50 transition-colors inline-flex items-center gap-1"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <Button icon={Plus} onClick={() => openForm()}>
+              Add Table
+            </Button>
+          )
+        }
+      />
+
+      <Alert onClose={() => setError('')}>{error}</Alert>
+
+      {showForm && (
+        <Card className="p-7 scroll-mt-6 animate-slideDown" ref={formRef}>
+          <h2 className="text-lg font-semibold mb-5">{editingTable ? 'Edit Table' : 'Add New Table'}</h2>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <Input label="Table Name" name="name" value={formData.name} onChange={handleChange} placeholder="e.g. Window Table" required autoFocus />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <Input label="Table Number" name="tableNumber" type="number" min="1" value={formData.tableNumber} onChange={handleChange} placeholder="e.g. 7" required />
+              <Input label="Capacity (seats)" name="capacity" type="number" min="1" value={formData.capacity} onChange={handleChange} placeholder="e.g. 4" required />
             </div>
-          )}
-        </div>
+            <div className="flex gap-3">
+              <Button type="submit" icon={editingTable ? Save : Plus} loading={saving}>
+                {editingTable ? 'Update Table' : 'Add Table'}
+              </Button>
+              <Button variant="outline" onClick={handleCloseForm}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
+
+      <Card className="overflow-hidden">
+        {loading ? (
+          <Spinner label="Loading tables…" />
+        ) : tables.length === 0 ? (
+          <EmptyState
+            icon={Armchair}
+            title="No tables yet"
+            description="Add a table to generate its QR code for customers."
+            action={<Button icon={Plus} onClick={() => openForm()}>Add Table</Button>}
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left">
+              <thead className="bg-subtle">
+                <tr className="text-[11px] font-semibold tracking-wider uppercase text-ink-2">
+                  {['Table Name', 'Table #', 'Capacity', 'Status', 'QR Code', 'Actions'].map((h) => (
+                    <th key={h} className="px-5 py-4">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {tables.map((t) => (
+                  <tr key={t._id} className={`border-t border-line ${editingTable?._id === t._id ? 'bg-brand-tint/40' : ''}`}>
+                    <td className="px-5 py-4 text-sm font-medium">{t.name}</td>
+                    <td className="px-5 py-4 text-sm text-ink-2">#{t.tableNumber}</td>
+                    <td className="px-5 py-4 text-sm text-ink-2">{t.capacity} seats</td>
+                    <td className="px-5 py-4">
+                      <Badge tone={t.status === 'occupied' ? 'warning' : 'success'} className="text-[11px]">
+                        {t.status === 'occupied' ? 'Occupied' : 'Available'}
+                      </Badge>
+                    </td>
+                    <td className="px-5 py-4">
+                      <code className="text-[11px] text-ink-2 bg-subtle px-2 py-1 rounded" title={t.qrCode}>
+                        {t.qrCode?.slice(0, 8)}…
+                      </code>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex gap-2">
+                        <Button size="xs" variant="outline" icon={Pencil} onClick={() => openForm(t)}>
+                          Edit
+                        </Button>
+                        <Button size="xs" variant="outline-danger" icon={Trash2} onClick={() => setToDelete(t)}>
+                          Delete
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Dialog
+        open={Boolean(result)}
+        onClose={() => setResult(null)}
+        icon={CheckCircle2}
+        tone="success"
+        title={result === 'updated' ? 'Table updated' : 'Table added'}
+        description={
+          result === 'updated'
+            ? 'The table details have been saved.'
+            : 'The new table is ready. You can find its QR code on the QR Code page.'
+        }
+      />
+      <Dialog
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        icon={Trash2}
+        tone="danger"
+        title="Delete this table?"
+        description={`"${toDelete?.name}" and its QR code will stop working. This cannot be undone.`}
+        cancelLabel="Cancel"
+        confirmLabel="Delete Table"
+        confirmVariant="danger"
+        confirmIcon={Trash2}
+        onConfirm={handleDelete}
+        loading={deleting}
+      />
+      <Toast message={toast} />
     </div>
   );
 };

@@ -8,6 +8,7 @@ import {
   toggleShopStatus,
   deleteShop,
 } from "../controllers/masterController.js";
+import { getFeedbackSummary, getBranchFeedback, getSales } from "../controllers/feedbackController.js";
 import { protect, isMasterAdmin } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -33,5 +34,11 @@ router.patch("/shop/:shopId/toggle-status", protect, isMasterAdmin, toggleShopSt
 /* Delete Shop */
 router.delete("/shop/:shopId", protect, isMasterAdmin, deleteShop);
 
+/* Feedback & Ratings */
+router.get("/feedback", protect, isMasterAdmin, getFeedbackSummary);
+router.get("/feedback/:shopId", protect, isMasterAdmin, getBranchFeedback);
+
+/* Branch Sales */
+router.get("/sales", protect, isMasterAdmin, getSales);
 
 export default router;

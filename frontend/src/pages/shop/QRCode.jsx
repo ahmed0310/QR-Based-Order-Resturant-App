@@ -1,230 +1,165 @@
-import { useState, useEffect, useRef } from 'react';
-import { QrCode, Download, Printer, Copy, Check, Layers } from 'lucide-react';
-import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { QRCodeCanvas } from 'qrcode.react';
+import { Copy, Download, Plus, Printer, QrCode as QrIcon } from 'lucide-react';
 import { APP_BASE, apiUrl } from '../../utils/api';
+import { Alert, Badge, Button, Card, EmptyState, PageHeader, Spinner, Toast } from '../../components/ui';
+import { authHeaders } from '../../utils/format';
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const QRCode = () => {
-  const shopId = localStorage.getItem('shopId');
+  const navigate = useNavigate();
+  const qrRefs = useRef({});
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [copiedQrCode, setCopiedQrCode] = useState(null);
-  const qrRefs = useRef({});
+  const [toast, setToast] = useState('');
 
-  // Fetch tables on mount
   useEffect(() => {
+    const fetchTables = async () => {
+      try {
+        const response = await fetch(apiUrl('/api/shop/tables'), { headers: authHeaders() });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.msg || 'Failed to fetch tables');
+        setTables(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
     fetchTables();
   }, []);
 
-  const fetchTables = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(apiUrl('/api/shop/tables'), {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
+  // Customer entry point – matches the /table/:qrCode route in App.jsx
+  const getTableQrUrl = (table) => `${APP_BASE}/table/${table.qrCode}`;
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch tables');
-      }
-
-      const data = await response.json();
-      setTables(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getTableQrUrl = (table) => {
-    return `${APP_BASE}/menu/${shopId}/table/${table.qrCode}`;
+  const flash = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2500);
   };
 
   const handleDownloadQR = (table) => {
-    const qrElement = qrRefs.current[table._id];
-    if (qrElement) {
-      const link = document.createElement('a');
-      link.href = qrElement.toDataURL('image/png');
-      link.download = `table-${table.tableNumber}-qr.png`;
-      link.click();
-    }
+    const canvas = qrRefs.current[table._id];
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = `table-${table.tableNumber}-qr.png`;
+    link.click();
   };
 
   const handlePrintQR = (table) => {
-    const qrElement = qrRefs.current[table._id];
-    if (qrElement) {
-      const printWindow = window.open('', '', 'height=400,width=600');
-      const qrImage = qrElement.toDataURL('image/png');
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Table ${table.tableNumber} QR Code</title>
-            <style>
-              body { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: Arial, sans-serif; }
-              h1 { margin-bottom: 20px; }
-              img { margin-bottom: 20px; }
-              p { text-align: center; }
-            </style>
-          </head>
-          <body>
-            <h1>Table ${table.tableNumber}</h1>
-            <p>${table.name}</p>
-            <img src="${qrImage}" />
-            <p>Scan to view menu</p>
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.print();
+    const canvas = qrRefs.current[table._id];
+    if (!canvas) return;
+    const printWindow = window.open('', '', 'height=600,width=600');
+    if (!printWindow) {
+      setError('Allow pop-ups for this site to print QR codes.');
+      return;
+    }
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Table ${table.tableNumber} QR Code</title>
+          <style>
+            body { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; font-family: Inter, Arial, sans-serif; color:#111827; }
+            h1 { margin:0 0 4px; font-size:28px; }
+            p { margin:0; color:#6b7280; }
+            img { margin:24px 0; width:280px; height:280px; }
+          </style>
+        </head>
+        <body>
+          <h1>Table ${table.tableNumber}</h1>
+          <p>${escapeHtml(table.name)}</p>
+          <img src="${canvas.toDataURL('image/png')}" />
+          <p>Scan to view the menu and order</p>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => printWindow.print(), 300); // let the data-URL image decode first
+  };
+
+  const handleCopyUrl = async (table) => {
+    try {
+      await navigator.clipboard.writeText(getTableQrUrl(table));
+      flash('URL copied to clipboard');
+    } catch {
+      setError('Could not copy the URL. Please copy it manually: ' + getTableQrUrl(table));
     }
   };
 
-  const handleCopyUrl = (table) => {
-    const url = getTableQrUrl(table);
-    navigator.clipboard.writeText(url);
-    setCopiedQrCode(table._id);
-    setTimeout(() => setCopiedQrCode(null), 2000);
-  };
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
-            <QRCodeSVG className="w-7 h-7 text-white" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">QR Codes</h1>
-            <p className="text-gray-600">Generate and manage table QR codes</p>
-          </div>
-        </div>
-      </div>
+    <div className="flex flex-col gap-6 animate-fadeIn">
+      <PageHeader icon={QrIcon} title="QR Codes" subtitle="Generate and manage table QR codes" />
 
-      {/* Error Message */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg">
-          <p className="font-medium">{error}</p>
-        </div>
-      )}
+      <Alert onClose={() => setError('')}>{error}</Alert>
 
-      {/* Loading State */}
       {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
-        </div>
+        <Spinner label="Loading QR codes…" />
       ) : tables.length === 0 ? (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center">
-          <Layers className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-          <p className="text-gray-600 font-medium mb-2">No tables found</p>
-          <p className="text-gray-500 text-sm mb-4">Create tables first from the Tables management page</p>
-          <button
-            onClick={() => window.location.href = '/shop/tables'}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors inline-flex items-center gap-2 font-medium"
-          >
-            <Layers className="w-5 h-5" />
-            Go to Tables
-          </button>
-        </div>
+        <Card>
+          <EmptyState
+            icon={QrIcon}
+            title="No tables yet"
+            description="Each table gets its own QR code. Add a table to generate one."
+            action={<Button icon={Plus} onClick={() => navigate('/shop/tables')}>Add Table</Button>}
+          />
+        </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {tables.map((table) => (
-            <div
-              key={table._id}
-              className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-lg transition-shadow duration-300"
-            >
-              {/* Table Info */}
-              <div className="mb-6">
-                <h3 className="text-lg font-bold text-gray-900">{table.name}</h3>
-                <p className="text-sm text-gray-600">Table #{table.tableNumber}</p>
-                <p className="text-sm text-gray-600">{table.capacity} seats</p>
+            <Card key={table._id} className="p-5 flex flex-col">
+              <div className="mb-4">
+                <h3 className="text-base font-semibold">{table.name}</h3>
+                <p className="text-xs text-ink-2 mt-0.5">Table #{table.tableNumber}</p>
+                <p className="text-xs text-ink-2">{table.capacity} seats</p>
               </div>
 
-              {/* QR Code */}
-              <div className="bg-white p-4 rounded-lg border border-gray-200 flex items-center justify-center mb-6">
-                <QRCodeSVG
+              <div className="border border-line rounded-[10px] flex items-center justify-center py-6 mb-4">
+                <QRCodeCanvas
                   ref={(el) => (qrRefs.current[table._id] = el)}
                   value={getTableQrUrl(table)}
-                  size={200}
+                  size={480}
                   level="H"
-                  includeMargin={true}
+                  marginSize={2}
+                  fgColor="#111827"
+                  style={{ width: 160, height: 160 }}
+                  aria-label={`QR code for ${table.name}`}
                 />
               </div>
 
-              {/* QR Code URL */}
-              <div className="mb-6 p-3 bg-gray-50 rounded-lg">
-                <p className="text-xs text-gray-600 mb-2">QR Code ID:</p>
-                <code className="text-xs text-gray-700 font-mono break-all">
-                  {table.qrCode.slice(0, 16)}...
-                </code>
+              <div className="bg-subtle rounded-[10px] px-3 py-2.5 mb-4">
+                <p className="text-[11px] text-ink-2">QR Code ID:</p>
+                <p className="text-[13px] font-mono truncate" title={table.qrCode}>
+                  {table.qrCode}
+                </p>
               </div>
 
-              {/* Action Buttons */}
-              <div className="space-y-3">
-                <button
-                  onClick={() => handleDownloadQR(table)}
-                  className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium flex items-center justify-center gap-2"
-                >
-                  <Download className="w-5 h-5" />
+              <div className="flex flex-col gap-2.5">
+                <Button icon={Download} onClick={() => handleDownloadQR(table)} className="w-full">
                   Download QR
-                </button>
-
-                <button
-                  onClick={() => handlePrintQR(table)}
-                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
-                >
-                  <Printer className="w-5 h-5" />
+                </Button>
+                <Button variant="tint" icon={Printer} onClick={() => handlePrintQR(table)} className="w-full">
                   Print QR
-                </button>
-
-                <button
-                  onClick={() => handleCopyUrl(table)}
-                  className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium flex items-center justify-center gap-2"
-                >
-                  {copiedQrCode === table._id ? (
-                    <>
-                      <Check className="w-5 h-5" />
-                      Copied!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-5 h-5" />
-                      Copy URL
-                    </>
-                  )}
-                </button>
+                </Button>
+                <Button variant="outline" icon={Copy} onClick={() => handleCopyUrl(table)} className="w-full font-medium">
+                  Copy URL
+                </Button>
               </div>
 
-              {/* Status Badge */}
-              <div className="mt-4 pt-4 border-t border-gray-200">
-                <span className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${
-                  table.status === 'available'
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-orange-100 text-orange-700'
-                }`}>
-                  {table.status}
-                </span>
+              <div className="border-t border-line mt-4 pt-4">
+                <Badge tone={table.status === 'occupied' ? 'warning' : 'success'} className="text-[11px]">
+                  {table.status === 'occupied' ? 'Occupied' : 'Available'}
+                </Badge>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
 
-      {/* Info Card */}
-      {tables.length > 0 && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mt-8">
-          <h3 className="font-bold text-blue-900 mb-2">💡 QR Code Tips</h3>
-          <ul className="space-y-2 text-sm text-blue-800">
-            <li>• Download QR codes for each table and place them on table tents</li>
-            <li>• Print multiple copies for durability and visibility</li>
-            <li>• Each table has a unique QR code that links directly to the menu</li>
-            <li>• Customers will be taken to the table-specific ordering page</li>
-            <li>• Test QR codes with your phone before printing</li>
-          </ul>
-        </div>
-      )}
+      <Toast message={toast} />
     </div>
   );
 };
