@@ -1,0 +1,20 @@
+# Render Blueprint: free web service for the Express API.
+# Secrets (MONGO_URI, JWT_SECRET, FRONTEND_URL) are entered in the Render dashboard.
+services:
+  - type: web
+    name: qr-restaurant-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
