@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import app from "./app.js";
 import connectDB from "./config/db.js";
 import Table, { generateShortCode } from "./models/Table.js";
+import { seedIfEmpty } from "./demoData.js";
 
 dotenv.config();
 
@@ -21,6 +22,10 @@ for (const { _id } of legacy) {
   }
 }
 if (legacy.length) console.log(`Assigned table codes to ${legacy.length} table(s)`);
+
+/* Demo deploys: a brand-new (empty) database gets the demo data automatically.
+   Set SEED_DEMO=false to turn this off. */
+await seedIfEmpty();
 
 /* Start Server */
 const PORT = process.env.PORT || 5000;

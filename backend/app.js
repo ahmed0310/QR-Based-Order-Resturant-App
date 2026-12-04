@@ -1,5 +1,8 @@
 import express from "express";
 import cors from "cors";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
 import authRoutes from "./routes/authRoutes.js";
 import masterRoutes from "./routes/masterRoutes.js";
@@ -38,8 +41,28 @@ app.get("/health", (req, res) => {
   res.json({ ok: true });
 });
 
-app.get("/", (req, res) => {
-  res.send("API Running 🚀");
+/* Unknown API paths → JSON 404 (never the SPA's index.html) */
+app.use("/api", (req, res) => {
+  res.status(404).json({ msg: "Not found" });
 });
+
+/* Single-service deploy: if the frontend has been built (frontend/dist),
+   serve it from here so the whole app lives on one URL. */
+const frontendDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../frontend/dist");
+
+if (fs.existsSync(path.join(frontendDist, "index.html"))) {
+  // Vite's hashed bundles never change, so they can be cached for a year
+  app.use("/assets", express.static(path.join(frontendDist, "assets"), { maxAge: "1y", immutable: true }));
+  app.use(express.static(frontendDist, { index: false }));
+  // Client-side routes (/table/..., /master/..., etc.) all load the SPA
+  app.get("/{*splat}", (req, res) => {
+    res.set("Cache-Control", "no-cache");
+    res.sendFile(path.join(frontendDist, "index.html"));
+  });
+} else {
+  app.get("/", (req, res) => {
+    res.send("API Running 🚀");
+  });
+}
 
 export default app;

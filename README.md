@@ -17,7 +17,7 @@ Built as a MERN application (MongoDB, Express, React, Node.js) for the HCI cours
 | Frontend | React 19, Vite 7, React Router 7, Tailwind CSS 4, lucide-react, qrcode.react |
 | Backend | Node.js 20+, Express 5, JWT auth, bcryptjs |
 | Database | MongoDB with Mongoose 9 (local MongoDB or MongoDB Atlas) |
-| Deployment | Vercel (frontend), Render (backend), MongoDB Atlas, Docker + Nginx (optional) |
+| Deployment | Render (single free service for site + API), MongoDB Atlas (free), Docker + Nginx (optional) |
 
 ## Project structure
 
@@ -29,15 +29,16 @@ Built as a MERN application (MongoDB, Express, React, Node.js) for the HCI cours
 │   ├── middleware/   JWT auth and role checks
 │   ├── models/       Mongoose schemas
 │   ├── routes/       API routes (/api/auth, /api/master, /api/shop, /api/order, /api/customer, /api/feedback)
-│   ├── seed.js       Creates demo data and test logins
+│   ├── demoData.js   Demo logins, restaurants, menus and tables
+│   ├── seed.js       Resets the database to the demo data
 │   └── server.js     Entry point
 ├── frontend/         React + Vite single-page app
 │   └── src/
 │       ├── pages/    master/, shop/, customer/, public/ screens
 │       ├── components/
 │       └── utils/
-├── render.yaml       Render deployment blueprint
-└── DEPLOYMENT.md     Free hosting guide (Atlas + Render + Vercel)
+├── render.yaml       Render deployment blueprint (one free service)
+└── DEPLOYMENT.md     Free hosting guide (Atlas + Render)
 ```
 
 ## Prerequisites
@@ -83,7 +84,9 @@ node seed.js
 
 > ⚠️ The seed script **deletes all existing admins, shops, products and orders** in the database before inserting demo data. Only run it on a development database.
 
-It creates one master admin, three restaurants (Pizza Paradise, Burger Heaven, Sushi Delight), a shop admin for each, and a full menu for each restaurant.
+It creates one master admin, three restaurants (Pizza Paradise, Burger Heaven, Sushi Delight), a shop admin for each, a full menu and 4 tables for each restaurant, and prints the table codes.
+
+You can also skip this step: when the backend starts against an **empty** database, it loads the same demo data automatically (set `SEED_DEMO=false` in `backend/.env` to turn that off).
 
 ### 4. Set up the frontend
 
@@ -135,7 +138,7 @@ To scan table QR codes with a real phone, connect the phone to the same Wi-Fi as
 
 ## Test logins
 
-These accounts exist after running the seed script (step 3).
+These accounts exist after the demo data is loaded (step 3, or automatically on first start, including on the deployed site). On a deployment, use the same paths on your Render URL, e.g. `https://<your-app>.onrender.com/login/master`.
 
 | Role | Login page | Email | Password |
 |---|---|---|---|
@@ -146,18 +149,15 @@ These accounts exist after running the seed script (step 3).
 
 Customers do **not** need an account.
 
-> These are demo credentials for local testing. Change them (or don't run the seed script) on any public deployment. Five wrong passwords in a row lock an account for 15 minutes.
+> These are public demo credentials. Don't use them for a real restaurant. Five wrong passwords in a row lock an account for 15 minutes.
 
 ## Trying the customer flow
 
-The seed script does not create tables, so:
-
-1. Log in as a **Shop Admin** (e.g. Pizza Paradise).
-2. Go to **Tables** and add a table.
-3. Open **QR Code**, then either scan the table's QR with your phone or open its link in a new tab. You can also go to `/scan` and type the 6-character code printed under the QR.
-4. Browse the menu, add items to the cart and place an order.
-5. Back in the Shop Admin **Dashboard**, move the order through *Preparing → Ready → Served*. The customer's order page updates automatically.
-6. Once served, the customer can leave feedback, which appears in the Shop Admin and Master Admin feedback pages.
+1. Log in as a **Shop Admin** (e.g. Pizza Paradise). The demo data already includes 4 tables per restaurant; you can add more under **Tables**.
+2. Open **QR Code**, then either scan the table's QR with your phone or open its link in a new tab. You can also go to `/scan` and type the 6-character code printed under the QR.
+3. Browse the menu, add items to the cart and place an order.
+4. Back in the Shop Admin **Dashboard**, move the order through *Preparing → Ready → Served*. The customer's order page updates automatically.
+5. Once served, the customer can leave feedback, which appears in the Shop Admin and Master Admin feedback pages.
 
 ## API overview
 
@@ -175,7 +175,7 @@ All endpoints are served from `http://localhost:5000`. Protected routes need an 
 
 ## Deployment
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for a step-by-step guide to hosting the app for free on MongoDB Atlas, Render and Vercel. Dockerfiles are also included in `backend/` and `frontend/` (the frontend image serves the build with Nginx).
+The app deploys for free as **one Render web service** (it builds the frontend and the backend serves both the site and the API from one URL) plus a **free MongoDB Atlas** database. Demo data loads automatically on first start. See [DEPLOYMENT.md](DEPLOYMENT.md) for the step-by-step guide (about 10–15 minutes). Dockerfiles are also included in `backend/` and `frontend/` if you prefer to host the parts separately.
 
 ## Troubleshooting
 

@@ -1,7 +1,13 @@
-/* Default: the backend on port 5000 of whatever host served this page, so the
-   app also works when opened from a phone via the computer's network IP. */
+/* Default in development: the backend on port 5000 of whatever host served this
+   page, so the app also works when opened from a phone via the computer's
+   network IP. In a production build the backend serves the frontend itself, so
+   the API lives on the same origin as the page. */
 const defaultApi =
-  typeof window !== "undefined" ? `${window.location.protocol}//${window.location.hostname}:5000` : "http://localhost:5000";
+  typeof window === "undefined"
+    ? "http://localhost:5000"
+    : import.meta.env.DEV
+      ? `${window.location.protocol}//${window.location.hostname}:5000`
+      : window.location.origin;
 
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || defaultApi).replace(/\/+$/, "");
 

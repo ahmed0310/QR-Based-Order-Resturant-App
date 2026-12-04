@@ -1,14 +1,16 @@
-# Render Blueprint: free web service for the Express API.
-# Secrets (MONGO_URI, JWT_SECRET, FRONTEND_URL) are entered in the Render dashboard.
+# Render Blueprint: ONE free web service runs the whole app.
+# It builds the React frontend, then the Express backend serves both the
+# API (/api/...) and the website from the same URL.
+# The only secret you enter is MONGO_URI (your MongoDB Atlas connection string).
 services:
   - type: web
-    name: qr-restaurant-api
+    name: qr-restaurant
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm ci --omit=dev
-    startCommand: node server.js
+    buildCommand: cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci --omit=dev
+    startCommand: cd backend && node server.js
     healthCheckPath: /health
+    autoDeploy: true
     envVars:
       - key: NODE_VERSION
         value: "20"
@@ -16,5 +18,3 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: FRONTEND_URL
-        sync: false
