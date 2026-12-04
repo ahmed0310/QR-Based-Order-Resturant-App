@@ -1,5 +1,7 @@
 # QR-Based Restaurant Ordering App
 
+**Live demo:** https://qr-restaurant-75qa.onrender.com (free hosting: the first visit after 15 idle minutes takes up to a minute to wake up). Demo logins are listed under [Test logins](#test-logins).
+
 Customers scan the QR code on their table, browse the menu, place an order and track it live from their phone — no app install needed. Restaurant staff manage menus, tables and orders from a Shop Admin portal, and the owner oversees every branch from a Master Admin portal.
 
 Built as a MERN application (MongoDB, Express, React, Node.js) for the HCI course project (Phase 4).
