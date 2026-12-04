@@ -7,6 +7,7 @@ services:
     name: qr-restaurant
     runtime: node
     plan: free
+    region: singapore   # closest Render region to the Atlas cluster (Mumbai)
     buildCommand: cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci --omit=dev
     startCommand: cd backend && node server.js
     healthCheckPath: /health
